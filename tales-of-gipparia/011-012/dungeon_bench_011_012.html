@@ -1,0 +1,29 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EVT 011/012 — Banco del renderer</title>
+<style>body{margin:24px;background:#171522;color:#eadbc6;font:14px system-ui}h1{font-size:22px}fieldset{display:flex;flex-wrap:wrap;gap:20px;border:1px solid #75677e;margin-bottom:20px}label{display:grid;gap:5px}button,select{background:#382f47;color:#fff0d1;padding:6px;border:1px solid #8e7e99}iframe{display:block;width:1100px;height:850px;border:0;max-width:100%}output{font-variant-numeric:tabular-nums}</style>
+<h1>011/012 · Banco de piedra, criatura y fuego</h1><p>El mismo juego y renderer, con simulación detenida. Parámetros de inspección, sin reglas nuevas. El tiempo controla luz y llama a la vez.</p>
+<fieldset><legend>Escena reproducible</legend>
+<label>Vista<select id="view"><option value="near">Criatura cerca</option><option value="far">Criatura lejos</option><option value="north">Mirando al norte</option><option value="partial">Borde de pared</option><option value="hidden">Pared interpuesta</option><option value="spawn">Inicio heredado</option></select></label>
+<label>Luz<input id="light" type="checkbox" checked></label>
+<label>Intensidad <output id="intensityValue">2.8</output><input id="intensity" type="range" min="0" max="5" step=".1" value="2.8"></label>
+<label>Tiempo <output id="timeValue">1.00 s</output><input id="time" type="range" min="0" max="10000" step="10" value="1000"></label>
+<label>Escala<select id="scale"><option value="1">1× · 480×270</option><option value="2" selected>2× · 960×540</option></select></label>
+<label>Fuente de prueba adicional<input id="second" type="checkbox"></label>
+<button id="play">Animar / detener</button></fieldset>
+<iframe id="preview" title="Juego real en inspección"></iframe><p id="status">Cargando…</p>
+<script>
+const frame=document.querySelector('#preview');let ready=false,playing=false,last=0;
+const $=s=>document.querySelector(s);
+function paint(){if(!ready)return;const w=frame.contentWindow,d=w.document,light=$('#light').checked,t=+$('#time').value/1000,intensity=+$('#intensity').value,view=$('#view').value,second=$('#second').checked;
+ w.eval('reset();');const setups={near:[5.5,6.5,0,7,6.5],far:[5.5,6.5,0,9.5,6.5],north:[6.5,7.5,-Math.PI/2,6.5,5.3],partial:[3.5,6.5,-.2,5.5,5.65],hidden:[3.5,5.5,0,5.5,5.5],spawn:[2.6,5.7,-.25,7.4,5.5]};
+ const [x,y,a,ex,ey]=setups[view];w.eval(`p.x=${x};p.y=${y};p.a=${a};enemy.x=${ex};enemy.y=${ey};clock=${t};torch=${light};lightIntensity=${intensity};extraLights=${second?JSON.stringify([{id:'bench-blue',space:'world',position:{x:8,y:6.2,z:.65},color:[.25,.5,1],intensity:2,range:4,attenuation:.3,enabled:true,variation:0}]):'[]'};scene();arms();hud();`);
+ const canvas=d.querySelector('#game'),scale=+$('#scale').value;canvas.style.cssText=`width:${480*scale}px;height:${270*scale}px;border:0;box-sizing:content-box;`;
+ d.querySelector('main').style.cssText='width:auto;margin:0';d.body.style.cssText='margin:0;display:block;background:#171522;min-height:0';for(const n of d.querySelectorAll('h2,p,button,#status'))n.style.display='none';frame.style.width=(480*scale)+'px';frame.style.height=(270*scale)+'px';
+ $('#intensityValue').value=intensity.toFixed(1);$('#timeValue').value=t.toFixed(2)+' s';$('#status').textContent='Renderer real · '+view+' · '+(light?'luz encendida':'luz apagada')+' · '+scale+'×';
+}
+frame.onload=()=>{ready=true;paint();};
+// Suspend game RAF before its script executes; all painting still uses production functions.
+fetch('evt_dungeon_011_012.html').then(r=>r.text()).then(html=>{frame.srcdoc=html.replace('<script src="hand-rig-010.js">','<script>window.requestAnimationFrame=()=>0;<\/script><script src="hand-rig-010.js">');});
+for(const el of document.querySelectorAll('input,select'))el.addEventListener('input',paint);
+$('#play').onclick=()=>playing=!playing;
+function tick(t){if(playing){$('#time').value=(+$('#time').value+Math.min(50,t-last))%10000;paint();}last=t;requestAnimationFrame(tick);}requestAnimationFrame(tick);
+</script></html>

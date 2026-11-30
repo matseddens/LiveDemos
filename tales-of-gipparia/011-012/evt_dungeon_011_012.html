@@ -1,0 +1,57 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EVT Dungeon 011/012 — Piedra y fuego</title><style>body{margin:0;background:#11111e;color:#f5e8c8;font:14px system-ui;display:grid;place-items:center;min-height:100vh}main{width:min(96vw,1100px)}h2{font-size:20px}canvas{width:100%;image-rendering:pixelated;background:#080818;border:3px solid #8b719c;box-sizing:border-box;display:block;aspect-ratio:16/9}p{line-height:1.6}button{padding:10px 16px;background:#58446e;color:white;border:1px solid #b59ad1;cursor:pointer}kbd{background:#282439;padding:2px 5px;border-radius:3px}</style><main><h2>⚔ EVT Dungeon 011/012 — Piedra, criatura y fuego</h2><canvas id="game" width="480" height="270"></canvas><p><kbd>WASD</kbd> caminar · <kbd>Mouse</kbd> o <kbd>← →</kbd> mirar · <kbd>Clic</kbd> / <kbd>Espacio</kbd> atacar · <kbd>F</kbd> antorcha · <kbd>R</kbd> reiniciar · <kbd>Shift</kbd> correr · <kbd>Esc</kbd> pausa. Hacé clic en la pantalla para capturar el mouse.</p><button id="reset">Reiniciar</button> <span id="status"></span><p>011/012 parte de 010. <a href="dungeon_bench_011_012.html" style="color:#a9e0db">Banco de entorno e iluminación</a></p></main><script src="hand-rig-010.js"></script><script src="dungeon-renderer-011-012.js"></script><script>
+'use strict';
+const c=document.querySelector('#game'),g=c.getContext('2d',{alpha:false}),W=480,H=270;g.imageSmoothingEnabled=false;
+const world=['111111111111','100000000001','101100001101','100000000001','100010000001','100010000001','100000000001','101000010001','100000000001','111111111111'];
+const solid=(x,y)=>world[Math.floor(y)]?.[Math.floor(x)]!=='0';
+let paused=false,wasLocked=false;
+let p,enemy,keys={},last=0,clock=0,torch=true,swing=0,hitDone=false,hitstop=0,hurt=0,flash=0,step=0,kills=0,won=false,depth=new Float32Array(W);
+const rnd=(x,y,s=0)=>{let n=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453;return n-Math.floor(n)};
+function reset(){paused=false;keys={};p={x:2.6,y:5.7,a:-.25,hp:100};enemy={x:7.4,y:5.5,hp:5,phase:0};swing=0;hitDone=false;hitstop=0;hurt=0;flash=0;kills=0;won=false;document.querySelector('#status').textContent='';}reset();
+function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))}
+function line(x,y,x2,y2,color,width=1){g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}
+function poly(points,color){g.fillStyle=color;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
+// Renderer has no authority over simulation or combat.
+const renderer=Dungeon011012.create(g,W,H,solid);
+let extraLights=[],lightIntensity=2.8;
+function activeLights(){return [Dungeon011012.playerLight(p,torch,lightIntensity,solid),...extraLights];}
+function scene(){renderer.render(p,enemy,clock,activeLights(),depth,hurt);
+ // Preserve enemy health feedback, now clipped to visible depth.
+ const dx=enemy.x-p.x,dy=enemy.y-p.y,d=dx*Math.cos(p.a)+dy*Math.sin(p.a),lat=-dx*Math.sin(p.a)+dy*Math.cos(p.a);
+ const focal=W/2/Math.tan(Math.PI/2.75/2),sx=Math.round(W/2+lat*focal/d),top=H/2-focal*.44/d;
+ if(enemy.hp>0&&d>.3&&d<2.3&&sx>24&&sx<W-24&&d<depth[sx]){rect(sx-23,top-11,46,5,'#23142b');rect(sx-22,top-10,44*enemy.hp/5,3,'#e87b9e');}
+}
+const ATTACK={windup:.13,active:.18,recovery:.23,total:.54};
+function resolveSwordHit(){if(hitDone)return;hitDone=true;let d=Math.hypot(enemy.x-p.x,enemy.y-p.y),a=Math.atan2(enemy.y-p.y,enemy.x-p.x)-p.a;a=Math.atan2(Math.sin(a),Math.cos(a));if(enemy.hp>0&&d<2.3&&Math.abs(a)<.62){enemy.hp--;hurt=1;flash=.3;hitstop=.045;if(enemy.hp===0){won=true;kills++}}}
+
+function arms(){
+ const bob=Math.sin(step*10)*Math.min(3,Math.abs(Math.sin(step)));
+ // Original 010 sprites, geometry and trajectory, only its old flame disabled.
+ HandRig010.draw(g,{time:swing,bob,torch:false,clock});
+ if(torch)Dungeon011012.drawFire(g,HandRig010.anchors(0,'torch',bob),clock);
+}
+function pauseOverlay(){if(!paused)return;rect(0,0,W,H,'rgba(13,12,25,.62)');rect(130,108,220,52,'#211d32');g.fillStyle='#ffe5af';g.font='bold 16px monospace';g.textAlign='center';g.fillText('PAUSA',240,130);g.font='9px monospace';g.fillText('ESC O CLIC PARA CONTINUAR',240,148);g.textAlign='left';}
+function hud(){rect(11,11,120,20,'#171528');rect(13,13,116,16,'#3b263e');rect(13,13,116*p.hp/100,16,p.hp>35?'#e77b8e':'#f1a04f');rect(13,31,86,12,'#171528');g.fillStyle='#fff1d5';g.font='bold 9px monospace';g.fillText('VIDA '+Math.ceil(p.hp),17,40);g.textAlign='right';g.fillText('EVT / ATELIER 011-012',W-12,18);g.textAlign='left';if(won){rect(108,102,264,58,'rgba(17,13,32,.88)');g.font='bold 17px monospace';g.fillStyle='#ffe4a0';g.fillText('¡CRIATURA VENCIDA!',126,127);g.font='10px monospace';g.fillText('R PARA REINICIAR',176,146)}if(p.hp<=0){rect(102,98,276,64,'rgba(17,13,32,.9)');g.font='bold 17px monospace';g.fillStyle='#ff9da5';g.fillText('HAS CAÍDO',182,126);g.font='10px monospace';g.fillText('R PARA REINICIAR',176,146)}if(flash>0)rect(0,0,W,H,`rgba(255,230,195,${flash*.24})`)}
+function attack(){if(paused||swing>0||p.hp<=0||won)return;swing=.00001;hitDone=false;}
+function update(dt){if(paused)return;clock+=dt;let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);p.a+=turn*dt*1.8;let fw=(keys.KeyW?1:0)-(keys.KeyS?1:0),strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0),speed=(keys.ShiftLeft?3.6:2.2)*dt;let mx=(Math.cos(p.a)*fw-Math.sin(p.a)*strafe)*speed,my=(Math.sin(p.a)*fw+Math.cos(p.a)*strafe)*speed;if(fw||strafe)step+=dt*4;let nx=p.x+mx,ny=p.y+my;if(!solid(nx+.19*Math.sign(mx),p.y)&&!solid(nx,p.y))p.x=nx;if(!solid(p.x,ny+.19*Math.sign(my))&&!solid(p.x,ny))p.y=ny;if(hitstop>0){hitstop=Math.max(0,hitstop-dt)}else if(swing>0){let prev=swing;swing+=dt;if(!hitDone&&prev<ATTACK.windup+ATTACK.active*.5&&swing>=ATTACK.windup+ATTACK.active*.5)resolveSwordHit();if(swing>=ATTACK.total)swing=0}hurt=Math.max(0,hurt-dt*2);flash=Math.max(0,flash-dt*2);if(enemy.hp>0&&p.hp>0){enemy.phase+=dt;let d=Math.hypot(enemy.x-p.x,enemy.y-p.y);if(d<5&&d>1.3){let vx=(p.x-enemy.x)/d*.48*dt,vy=(p.y-enemy.y)/d*.48*dt;if(!solid(enemy.x+vx,enemy.y))enemy.x+=vx;if(!solid(enemy.x,enemy.y+vy))enemy.y+=vy}if(d<1.35&&Math.sin(enemy.phase*3)>.985){p.hp=Math.max(0,p.hp-9);flash=.8}}}
+function render(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);scene();arms();hud();pauseOverlay();requestAnimationFrame(render)}requestAnimationFrame(render);
+// 004 lacked pause and focus handling. Inputs stay independent of the art rig.
+document.addEventListener('keydown',e=>{
+ if(['Space','ArrowLeft','ArrowRight','Escape'].includes(e.code))e.preventDefault();
+ if(e.code==='Escape'&&!e.repeat){paused=!paused;keys={};if(paused&&document.pointerLockElement===c)document.exitPointerLock?.();return;}
+ if(e.code==='KeyR'&&!e.repeat){reset();return;}
+ if(paused)return;keys[e.code]=true;
+ if(e.code==='Space'&&!e.repeat)attack();
+ if(e.code==='KeyF'&&!e.repeat)torch=!torch;
+});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+c.addEventListener('click',()=>{
+ if(paused){paused=false;keys={};return;}
+ try{const request=c.requestPointerLock?.();request?.catch(()=>{document.querySelector('#status').textContent='Mouse libre: podés mirar con ← →.';});}catch{document.querySelector('#status').textContent='Mouse libre: podés mirar con ← →.';}
+ attack();
+});
+document.addEventListener('mousemove',e=>{if(!paused&&document.pointerLockElement===c)p.a+=e.movementX*.003;});
+document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===c;if(wasLocked&&!locked){paused=true;keys={};}wasLocked=locked;});
+window.addEventListener('blur',()=>{keys={};paused=true;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys={};paused=true;}});
+document.querySelector('#reset').onclick=reset;
+</script></html>
