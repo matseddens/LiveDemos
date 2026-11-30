@@ -1,0 +1,20 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>010 · Banco de manos y espada</title><style>
+*{box-sizing:border-box}body{margin:0;background:#151721;color:#ded4c3;font:14px system-ui}main{max-width:1040px;margin:28px auto;padding:0 20px}h1{font-size:24px;margin:0 0 8px}p{color:#a9a6af;line-height:1.5}canvas{box-sizing:content-box;display:block;width:100%;image-rendering:pixelated;border:1px solid #585969;background:#20232e}nav{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0}button,select{background:#303746;color:#f4dfb4;border:1px solid #626679;padding:8px;cursor:pointer}label{white-space:nowrap}input[type=range]{width:180px}output{font-family:monospace;color:#f4cf83}a{color:#91c9cd}</style>
+<main><h1>010 / Estudio de agarre</h1><p>Base: 004. Sprites 2D en unidades de juego · 480 × 270 · agarre compartido · antebrazo conectado</p>
+<nav><select id="phase"><option value="0">Reposo</option><option value=".13">Preparación</option><option value=".22">Ataque</option><option value=".31">Salida</option><option value=".42">Recuperación</option></select><button id="play">Reproducir ataque</button><label>Tiempo <input id="time" type="range" min="0" max="540" value="0"><output id="readout">0 ms</output></label></nav>
+<nav><label><input id="grid" type="checkbox" checked>Cuadrícula 10 px</label><label><input id="anchors" type="checkbox" checked>Pivotes y anclajes</label><label><input id="silhouette" type="checkbox">Silueta</label><label><input id="torch" type="checkbox" checked>Antorcha encendida</label><label>Escala <select id="scale"><option value="100%">Adaptada</option><option value="480px">1× nativa</option><option value="960px">2×</option></select></label></nav>
+<canvas id="bench" width="480" height="270"></canvas><p>Amarillo: agarre mano/objeto coincidente. Verde: muñeca. Violeta: raíz bajo pantalla (y = 310). Referencias nominales: hoja 142 px / mano 40 px; muñeca 22 px / mano 38 px. No hay escalas separadas por pieza.</p><p><a href="evt_dungeon_010.html">Abrir prototipo jugable 010</a></p></main>
+<script src="hand-rig-010.js"></script><script>
+'use strict';const c=document.querySelector('#bench'),g=c.getContext('2d'),rig=HandRig010;
+const q=id=>document.getElementById(id);let time=0,playing=false,start=0;
+function render(stamp=0){if(playing){time=Math.min(.54,(stamp-start)/1000);if(time>=.54){playing=false;time=0;}q('time').value=Math.round(time*1000);}
+g.clearRect(0,0,480,270);
+if(q('grid').checked){g.strokeStyle='#343945';g.lineWidth=.5;for(let x=0;x<480;x+=10){g.beginPath();g.moveTo(x,0);g.lineTo(x,270);g.stroke();}for(let y=0;y<270;y+=10){g.beginPath();g.moveTo(0,y);g.lineTo(480,y);g.stroke();}}
+// Separate layer makes source-in silhouette independent of bench/grid.
+layer.width=480;rig.draw(lg,{time,clock:stamp/1000,torch:q('torch').checked,debug:q('anchors').checked&&!q('silhouette').checked,silhouette:q('silhouette').checked});g.drawImage(layer,0,0);
+g.font='7px monospace';g.fillStyle='#aeb4bf';g.fillText('480 x 270 / 10 px',10,15);g.fillText('004 → 010',408,15);g.fillStyle='#f2cc7e';g.fillRect(10,250,50,1);g.fillText('50 px',20,245);q('phase').value=time<=0||time>=.54?'0':time<=.13?'.13':time<.31?'.22':time<.365?'.31':'.42';q('readout').textContent=Math.round(time*1000)+' ms';requestAnimationFrame(render);}
+const layer=document.createElement('canvas');layer.width=480;layer.height=270;const lg=layer.getContext('2d');
+q('time').oninput=e=>{playing=false;time=+e.target.value/1000;};q('phase').onchange=e=>{playing=false;time=+e.target.value;q('time').value=time*1000;};q('play').onclick=()=>{start=performance.now();playing=true;};q('scale').onchange=e=>c.style.width=e.target.value;
+requestAnimationFrame(render);
+</script></html>
