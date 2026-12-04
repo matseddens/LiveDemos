@@ -1,7 +1,7 @@
 import { createAudio } from './audio.js';
 import { buildGuardian, buildBoss } from './models.js?v=2';
 import { Combat, statuses } from './combat.js';
-import { discharge, makeStage } from './stage.js?v=2';
+import { discharge, makeStage } from './stage.js?v=3';
 
 const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
@@ -300,7 +300,8 @@ function run(THREE) {
     ui.attack.disabled = ui.magic.disabled = mode !== 'battle' || combat.actionClock > 0;
     ui.vitals.textContent = 'Invocador ' + fmt(combat.player) + ' PV · Belgranodon ' + fmt(combat.guardian) +
       ' PV' + (combat.active >= 4 ? ' · Coste enemigo ' + (22+combat.inflation*12) : '');
-    renderer.render(scene,camera);
+    scenery.reflect(renderer, camera);
+    renderer.render(scene, camera);
     const audioPhase = t < 4 ? 'battle' : t < 7 ? 'summon' : t < 14 ? 'emerge' :
       t < 20 ? 'reveal' : t < discharge.start ? 'charge' : t < discharge.hit ? 'fire' : t < 34 ? 'impact' : 'aftermath';
     audio.update(sequence, film ? audioPhase : 'idle', charge);
@@ -344,6 +345,7 @@ function run(THREE) {
   });
   requestAnimationFrame(frame);
 }
+
 
 
 

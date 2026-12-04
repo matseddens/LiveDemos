@@ -110,7 +110,7 @@ export function makeStage(THREE, scene) {
   const reflectionBias = new THREE.Matrix4().set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1);
   const reflectionClip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -.015)];
   waterUniforms.reflected.value = reflected.texture;
-  river.onBeforeRender = (renderer, world, camera) => {
+  function reflect(renderer, camera) {
     mirrorCamera.position.copy(camera.position);
     mirrorCamera.position.y *= -1;
     camera.getWorldDirection(mirrorDirection);
@@ -128,13 +128,13 @@ export function makeStage(THREE, scene) {
     try {
       renderer.clippingPlanes = reflectionClip;
       renderer.setRenderTarget(reflected);
-      renderer.render(world, mirrorCamera);
+      renderer.render(scene, mirrorCamera);
     } finally {
       renderer.setRenderTarget(target);
       renderer.clippingPlanes = clipping;
       river.visible = true;
     }
-  };
+  }
 
   const fog = new THREE.FogExp2('#6380af', .0205);
   scene.fog = fog;
@@ -450,5 +450,6 @@ export function makeStage(THREE, scene) {
     shock.scale.setScalar(.9 + Math.max(0,t-discharge.hit) * 12);
     shockMaterials.forEach((mat,i) => { mat.opacity = impact * (1-i*.26); });
   }
-  return { update, resume() { sky.material.needsUpdate = true; } };
+  return { update, reflect, resume() { sky.material.needsUpdate = true; } };
 }
+
