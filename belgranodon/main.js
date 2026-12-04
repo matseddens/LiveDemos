@@ -1,7 +1,7 @@
 import { createAudio } from './audio.js';
-import { buildGuardian, buildBoss } from './models.js';
+import { buildGuardian, buildBoss } from './models.js?v=2';
 import { Combat, statuses } from './combat.js';
-import { discharge, makeStage } from './stage.js';
+import { discharge, makeStage } from './stage.js?v=2';
 
 const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
@@ -344,6 +344,7 @@ function run(THREE) {
   });
   requestAnimationFrame(frame);
 }
+
 
 
 
