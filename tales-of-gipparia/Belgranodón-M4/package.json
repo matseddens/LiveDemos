@@ -1,0 +1,19 @@
+{
+  "name": "belgranodon-m4",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "EVT — Belgranodon: Aurora Celestial. Secuencia interactiva de invocación en tiempo real (Three.js, estética PS1).",
+  "scripts": {
+    "test": "node --test tests/combat.test.mjs",
+    "test:browser": "node tests/guardian-sheet.mjs && node tests/boss-sheet.mjs && node tests/hud-sheet.mjs && node tests/audio-check.mjs && node tests/verify.mjs"
+  },
+  "vendored": {
+    "three": {
+      "version": "0.160.0",
+      "file": "vendor/three.module.min.js",
+      "sha256": "3E690AC7D180B0AADF0891BEA39EEC643E29E2D3E75C99B18689518665F69BA6",
+      "license": "vendor/THREE-LICENSE.txt"
+    }
+  }
+}

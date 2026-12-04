@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EVT — Belgranodon: Aurora Celestial (M4)</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Secuencia interactiva de invocación de una Guardian Force ficticia, en tiempo real con Three.js y estética PS1.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #000; color: #cfd6e6; font-family: "Courier New", ui-monospace, monospace; overflow: hidden; }
+  #app { height: 100%; display: grid; grid-template-rows: 1fr auto auto; gap: 0; }
+  #stage-wrap { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  #stage {
+    position: relative;
+    width: min(100vw, calc((100dvh - 96px) * 4 / 3));
+    aspect-ratio: 4 / 3;
+    background: #000;
+    outline: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: pointer;
+  }
+  #stage canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  #hud { pointer-events: none; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 8px 10px 4px; }
+  #controls button {
+    font: inherit; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase;
+    color: #e8ecf6; background: #1b2440; border: 2px solid #c8d0e8; border-radius: 0;
+    padding: 8px 14px; min-width: 132px; cursor: pointer;
+  }
+  #controls button:hover { background: #2a3760; }
+  #controls button:active { background: #3c4c80; }
+  #controls button:focus-visible { outline: 2px solid #ffd75e; outline-offset: 2px; }
+  #controls button[aria-pressed="true"] { background: #4a2a2a; border-color: #ff9a8a; }
+  #help { margin: 0; padding: 2px 12px 10px; text-align: center; font-size: 12px; color: #8e98b4; }
+  #help kbd { color: #e8ecf6; border: 1px solid #56607c; padding: 0 4px; }
+  #error { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #ff9a8a; background: #000; font-size: 14px; }
+  /* Pantalla completa: entra la app entera, así los botones siguen arriba del
+     escenario y se pueden tocar (un elemento en pantalla completa se dibuja por
+     encima de todo lo demás, incluidos los hermanos con position: fixed). */
+  #app:fullscreen #stage { width: min(100vw, calc((100dvh - 64px) * 4 / 3)); }
+  #app:fullscreen #help { display: none; }
+  @media (max-width: 640px) {
+    #stage { width: min(100vw, calc((100dvh - 128px) * 4 / 3)); }
+    #controls button { min-width: 0; flex: 1 1 44%; font-size: 13px; padding: 10px 8px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<main id="app">
+  <div id="stage-wrap">
+    <div id="stage" tabindex="0" role="application" aria-label="Escenario de Belgranodon. Tocá o presioná Espacio para hacer Boost.">
+      <canvas id="gl" width="320" height="240"></canvas>
+      <canvas id="hud" width="320" height="240"></canvas>
+      <div id="error" role="alert"></div>
+    </div>
+  </div>
+  <div id="controls">
+    <button id="btn-start" type="button">Iniciar</button>
+    <button id="btn-repeat" type="button">Repetir</button>
+    <button id="btn-mute" type="button" aria-pressed="false">Silenciar</button>
+    <button id="btn-full" type="button">Pantalla completa</button>
+  </div>
+  <p id="help">
+    <kbd>Espacio</kbd> / <kbd>Z</kbd> / <kbd>X</kbd> o tocar: Boost durante la invocación · <kbd>A</kbd>: golpe · <kbd>S</kbd>: Aurora menor ·
+    <kbd>Enter</kbd>: iniciar o repetir · <kbd>M</kbd>: silenciar · <kbd>F</kbd>: pantalla completa
+  </p>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
