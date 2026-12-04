@@ -1,5 +1,5 @@
 import { createAudio } from './audio.js?v=4';
-import { buildGuardian, buildBoss } from './models.js?v=6';
+import { buildGuardian, buildBoss } from './models.js?v=7';
 import { Combat, statuses } from './combat.js';
 import { discharge, makeStage } from './stage.js?v=4';
 

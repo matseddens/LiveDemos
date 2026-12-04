@@ -569,7 +569,6 @@ export function buildBoss(THREE) {
     ctx.rotate(tilt);
     ctx.translate(-41, -71);
 
-    arm(27, 51, braced ? -0.87 : lin * -1.72 - 0.08 + idle * 0.045, true);
     fill(ink, [[31, 44], [37, 43], [49, 43], [55, 45], [61, 50], [59, 57], [56, 62],
       [58, 70], [57, 76], [53, 78], [29, 76], [25, 72], [28, 60], [21, 55], [23, 50]]);
     fill(royal, [[30, 46], [37, 44], [48, 44], [56, 47], [59, 51], [55, 59], [54, 65],
@@ -589,6 +588,7 @@ export function buildBoss(THREE) {
     pixel(50, 56, pearl, 3, 2);
     pixel(51, 55, pearl, 1, 4);
     pixel(50, 57, "#bfaa93", 2);
+    arm(26, 51, braced ? -0.82 : lin * 1.46 + 0.31 + idle * 0.045, true);
     head(lin > 0.2);
     arm(55, 52, braced ? 1.02 : lin * 1.76 + idle * -0.05 + 0.13, false);
     ctx.restore();
