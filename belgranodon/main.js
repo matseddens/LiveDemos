@@ -1,5 +1,5 @@
 import { createAudio } from './audio.js?v=4';
-import { buildGuardian, buildBoss } from './models.js?v=4';
+import { buildGuardian, buildBoss } from './models.js?v=5';
 import { Combat, statuses } from './combat.js';
 import { discharge, makeStage } from './stage.js?v=4';
 
@@ -70,7 +70,7 @@ function run(THREE) {
   });
 
   const shots = [
-    {t:0, end:4, a:[4.7,3,9.1], b:[6.85,2.9,6.9], c:[8.15,2.15,2.04], d:[8.25,2.37,2.04]},
+    {t:0, end:4, a:[5.2,3.15,8.3], b:[6.6,3.15,5.68], c:[8.1,2.27,2.04], d:[8.18,2.74,2.04]},
     {t:4, end:7, a:[2.9,1.38,10.1], b:[-2,1.03,7.9], c:[-1,.60,-1], d:[-7,.54,-.5]},
     {t:7, end:14, a:[-16,.9,13], b:[-12,4.3,17], c:[-6,.8,-.8], d:[-6,6.1,-.8]},
     {t:14, end:20, a:[-19,5.5,17], b:[3,7.3,19], c:[-7,6.8,0], d:[-7,6.5,.1]},
@@ -346,6 +346,7 @@ function run(THREE) {
   });
   requestAnimationFrame(frame);
 }
+
 
 
 
