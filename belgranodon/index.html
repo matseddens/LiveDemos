@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080e21">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <title>Belgranodon — Aurora Celestial</title>
+</head>
+<body>
+  <main>
+    <header class="mast">
+      <div>
+        <p class="series">EVT <span></span> Ruinas de Rosario</p>
+        <h1>Belgranodon</h1>
+      </div>
+      <p class="subtitle">Aurora Celestial</p>
+    </header>
+
+    <section id="stage" aria-label="Combate en las ruinas de Rosario">
+      <div id="view" aria-hidden="true"></div>
+      <div class="scan" aria-hidden="true"></div>
+      <div class="hud">
+        <div class="plate boss">
+          <div>The Iron Lady</div>
+          <div class="hp"><span id="bossHp">15.000</span><i><b id="hpBar"></b></i></div>
+        </div>
+        <div class="plate gauge" id="boostMeter" hidden>
+          <div><span id="boostSignal">BOOST</span> <strong id="boostValue">100%</strong></div>
+          <i><b id="boostBar"></b></i>
+        </div>
+        <ul id="statuses" aria-label="Estados de la jefa" hidden></ul>
+        <div id="damage" class="damage" aria-hidden="true" hidden></div>
+        <div class="plate subtitle-shot" id="shot" hidden></div>
+        <div class="pulse" id="pulse" aria-hidden="true"></div>
+        <div id="gate" class="gate">
+          <p id="gateText">Juramento a la Bandera</p>
+          <button id="start" type="button" disabled>Cargando…</button>
+        </div>
+      </div>
+    </section>
+    <div class="controls">
+      <div class="actions" aria-label="Controles de combate">
+        <button id="boost" type="button" disabled>Boost <kbd>Espacio</kbd></button>
+        <button id="attack" type="button" hidden>Golpe <kbd>1</kbd></button>
+        <button id="magic" type="button" hidden>Hechizo <kbd>2</kbd></button>
+      </div>
+      <div class="utilities">
+        <button id="replay" type="button" disabled>Repetir <kbd>R</kbd></button>
+        <button id="mute" type="button" aria-pressed="false">Silenciar <kbd>M</kbd></button>
+        <button id="full" type="button">Pantalla completa <kbd>F</kbd></button>
+      </div>
+    </div>
+    <div class="readout">
+      <p id="combat" role="status" aria-live="polite">El guardián espera bajo el Paraná.</p>
+      <p id="vitals">Invocador 3.600 PV · Belgranodon 2.100 PV</p>
+    </div>
+    <noscript>Activá JavaScript para jugar.</noscript>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
