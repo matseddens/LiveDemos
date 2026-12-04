@@ -34,7 +34,10 @@ el emblema, las banderas y la caricatura a partir de geometría y Canvas.
 `combat.js` mantiene el estado de combate. `audio.js` sintetiza la música y los
 efectos con Web Audio. El primer gesto habilita el sonido.
 
-El búfer WebGL es de 426 × 240, con escalado nearest-neighbor, dithering, niebla
+Cuando la descarga alcanza a la jefa, el cambio de plano, el retroceso y el daño
+comparten el mismo instante. El Paraná refleja la escena a 213 × 120.
+
+El búfer WebGL principal es de 426 × 240, con escalado nearest-neighbor, dithering, niebla
 y cuantización de vértices del guardián. Three.js se sirve desde el mismo sitio,
 fijado a [r160](https://github.com/mrdoob/three.js/tree/r160), con su licencia MIT
 en `vendor/`. La demo funciona desde un servidor estático y no hace solicitudes a
@@ -48,4 +51,5 @@ servicios externos durante la partida.
 La coreografía, los planos, el HUD, la geometría, la caricatura y la música
 se implementaron para esta demo. El puerto, el ataque y el combate posterior
 pertenecen a una sola escena de demostración.
+
 

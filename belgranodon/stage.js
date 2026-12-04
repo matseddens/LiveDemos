@@ -1,3 +1,5 @@
+export const discharge = { start: 26.4, hit: 28.1, fade: 29.2 };
+
 export function makeStage(THREE, scene) {
   const tau = Math.PI * 2;
   let seed = 441211;
@@ -10,7 +12,7 @@ export function makeStage(THREE, scene) {
     sky: new THREE.Color('#2e446e'),
     storm: new THREE.Color('#10112d')
   };
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(145, 28, 15), new THREE.ShaderMaterial({
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(145, 36, 22), new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: { t: { value: 0 }, energy: { value: 0 } },
@@ -19,15 +21,29 @@ export function makeStage(THREE, scene) {
       varying vec3 p;
       uniform float t, energy;
       float hash(vec2 v){return fract(sin(dot(v, vec2(23.1, 71.7)))*4178.21);}
+      float noise(vec2 p){
+        vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+      }
       void main(){
         vec3 d=normalize(p);
         float altitude=max(0., d.y);
-        float strip=smoothstep(.58,.92,.55+.27*sin(12.*d.x+8.*d.z+32.*d.y+.08*t)+.19*sin(9.*d.z-27.*d.y));
-        vec3 c=mix(vec3(.235,.33,.50),vec3(.025,.035,.098),smoothstep(0.,.66,altitude));
-        c+=strip*(.035+energy*.11)*vec3(.78,.71,1.);
+        float azimuth=atan(d.x,-d.z);
+        vec2 q=vec2(azimuth*3.1-t*.024,altitude*14.-azimuth*.5);
+        float cloud=noise(q)*.62+noise(q*2.1+3.7)*.25+noise(q*4.8-2.)*.13;
+        float roll=smoothstep(.42,.7,cloud)*smoothstep(.0,.10,altitude);
+        float silver=smoothstep(.55,.71,cloud)*(1.-smoothstep(.70,.79,cloud));
+        vec3 c=mix(vec3(.28,.37,.53),vec3(.034,.042,.112),smoothstep(0.,.67,altitude));
+        c=mix(c,vec3(.088,.12,.24),roll*.73);
+        c+=silver*vec3(.11,.13,.20)*(1.14-altitude+energy);
+        float band=exp(-abs(altitude-(.075+.033*sin(azimuth*9.+t*.14)))*24.);
+        c+=band*vec3(.10,.08,.095)*(.65+cloud*.48);
+        float arc=smoothstep(.60,.95,noise(q*.65+vec2(.3,-t*.025)))*sin(altitude*4.7);
+        c+=energy*arc*vec3(.21,.16,.45);
         vec2 cell=floor(d.xz/(1.+d.y)*230.);
-        c+=smoothstep(.996,1.,hash(cell)) * smoothstep(.09,.42,altitude)*.65;
-        c+=vec3(.80,.68,.59)*max(0.,1.-length(d-normalize(vec3(-.36,.05,-1.)))*2.)*.23;
+        c+=smoothstep(.995,1.,hash(cell)) * smoothstep(.09,.42,altitude)*(1.-roll)*.56;
+        float horizon=max(0.,1.-length(d-normalize(vec3(-.36,.05,-1.)))*2.2);
+        c+=vec3(.75,.56,.50)*horizon*.18;
         gl_FragColor=vec4(floor(c*49.+.5)/49.,1.);
       }`
   }));
@@ -35,35 +51,47 @@ export function makeStage(THREE, scene) {
 
   const waterUniforms = {
     t: { value: 0 }, power: { value: 0 }, reveal: { value: 0 },
-    center: { value: new THREE.Vector2() }
+    center: { value: new THREE.Vector2() },
+    reflected: { value: null },
+    reflectionMatrix: { value: new THREE.Matrix4() }
   };
   const river = new THREE.Mesh(new THREE.PlaneGeometry(190, 190, 32, 32), new THREE.ShaderMaterial({
     uniforms: waterUniforms,
     vertexShader: `
       varying vec3 p;
+      varying vec4 reflectionCoord;
       uniform float t, power, reveal;
       uniform vec2 center;
+      uniform mat4 reflectionMatrix;
       void main(){
         vec4 q=modelMatrix*vec4(position,1.);
         float d=length(q.xz-center);
         q.y+=.055*sin(q.x*.38+t*1.75)*sin(q.z*.58-t)+reveal*.16*sin(d*2.-t*4.)*exp(-.061*d);
         p=q.xyz;
+        reflectionCoord=reflectionMatrix*vec4(q.x,0.,q.z,1.);
         gl_Position=projectionMatrix*viewMatrix*q;
       }`,
     fragmentShader: `
       varying vec3 p;
+      varying vec4 reflectionCoord;
       uniform float t, power, reveal;
       uniform vec2 center;
+      uniform sampler2D reflected;
       float hash(vec2 v){return fract(sin(dot(v,vec2(123.1,19.17)))*4351.9);}
       void main(){
         vec2 grid=floor(p.xz*9.)/9.;
         float x=grid.x, z=grid.y, r=length(grid-center);
-        float waves=.52+.22*sin(z*3.4+.6*sin(x*.31+t*.5)-t*2.1)+.15*sin(x*.7-z*1.46+t*1.9);
-        float flow=smoothstep(.51,.87,waves)*(.34+.66*hash(floor(vec2(x*1.8,z*4.+t*.75))));
+        float waves=.51+.22*sin(z*2.8+1.2*sin(x*.34+t*.53)-t*1.9)+.15*sin(x*.65-z*1.31+t*1.28);
+        float flow=smoothstep(.68,.89,waves)*(.27+.73*hash(floor(vec2(x*1.7,z*3.+t*.57))));
         float sky=mix(.44,.04, exp(-length(p-cameraPosition)*.044));
         float bands=max(0.,1.-abs(x-center.x+.75*sin(z*.78-t*2.))*.23)*flow;
         float swell=exp(-r*.105)*pow(max(0.,sin(r*3.-t*5.5)),8.)*reveal;
-        vec3 c=vec3(.037,.074,.17)+vec3(.095,.145,.24)*sky+vec3(.16,.24,.43)*flow;
+        vec2 uv=reflectionCoord.xy/reflectionCoord.w;
+        uv+=vec2(cos(z*1.72 + sin(x*.78) + t*2.9)*(.010+power*.009),sin(x*3.8-z*2.2+t)*.005);
+        vec3 mirror=pow(max(vec3(0.),texture2D(reflected,clamp(uv,0.002,.998)).rgb),vec3(.68));
+        float fresnel=1.-abs(normalize(cameraPosition-p).y);
+        vec3 c=vec3(.028,.055,.105)+vec3(.07,.108,.16)*sky+vec3(.18,.25,.39)*flow;
+        c=mix(c,mirror*vec3(.64,.76,.97),.21+.49*fresnel);
         c+=vec3(.27,.48,.88)*(bands*(.22+power*.9)+swell*.68);
         c+=vec3(.24,.19,.075)*pow(max(0.,sin(x*.22+.51*sin(z*.83-t))),12.)*flow;
         float fog=smoothstep(34.,100.,length(p-cameraPosition));
@@ -73,6 +101,40 @@ export function makeStage(THREE, scene) {
   }));
   river.rotation.x = -Math.PI / 2;
   scene.add(river);
+
+  // Render the reflected scene at half the pixel buffer resolution.
+  const reflected = new THREE.WebGLRenderTarget(213, 120, {minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter});
+  const mirrorCamera = new THREE.PerspectiveCamera();
+  const mirrorDirection = new THREE.Vector3();
+  const mirrorLook = new THREE.Vector3();
+  const reflectionBias = new THREE.Matrix4().set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1);
+  const reflectionClip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -.015)];
+  waterUniforms.reflected.value = reflected.texture;
+  river.onBeforeRender = (renderer, world, camera) => {
+    mirrorCamera.position.copy(camera.position);
+    mirrorCamera.position.y *= -1;
+    camera.getWorldDirection(mirrorDirection);
+    mirrorDirection.y *= -1;
+    mirrorCamera.up.set(0, -1, 0);
+    mirrorCamera.lookAt(mirrorLook.copy(mirrorCamera.position).add(mirrorDirection));
+    mirrorCamera.updateMatrixWorld();
+    mirrorCamera.projectionMatrix.copy(camera.projectionMatrix);
+    mirrorCamera.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    waterUniforms.reflectionMatrix.value.copy(reflectionBias)
+      .multiply(mirrorCamera.projectionMatrix).multiply(mirrorCamera.matrixWorldInverse);
+    const target = renderer.getRenderTarget();
+    const clipping = renderer.clippingPlanes;
+    river.visible = false;
+    try {
+      renderer.clippingPlanes = reflectionClip;
+      renderer.setRenderTarget(reflected);
+      renderer.render(world, mirrorCamera);
+    } finally {
+      renderer.setRenderTarget(target);
+      renderer.clippingPlanes = clipping;
+      river.visible = true;
+    }
+  };
 
   const fog = new THREE.FogExp2('#6380af', .0205);
   scene.fog = fog;
@@ -106,7 +168,7 @@ export function makeStage(THREE, scene) {
       site.position.set((i - 13) * 4.9 + (rnd() - .5) * 3, -.12, -31 - row * 29 - rnd() * 9);
       site.rotation.y = (rnd() - .5) * .4;
       ruins.add(site);
-      const height = 1.8 + rnd() ** 1.75 * (row ? 18 : 12);
+      const height = 1.2 + rnd() ** 1.75 * (row ? 17 : 8);
       const width = 1.4 + rnd() * 2.7;
       buildBlock(site, stone[i % 4], 0, .38, .2, width + 1.5, .8, 4);
       buildBlock(site, stone[(i + 1) % 4], 0, height / 2, 0, width, height, 2.8);
@@ -117,6 +179,96 @@ export function makeStage(THREE, scene) {
         buildBlock(site, gold, 0, height * .6, 1.51, .19, .29, .06);
       }
     }
+  }
+
+  function quay(x, z, width, turn, tier) {
+    const wall = new THREE.Group();
+    wall.position.set(x, -.21, z);
+    wall.rotation.y = turn;
+    ruins.add(wall);
+    const bands = [.55, .33, .23];
+    for (let i = 0; i < bands.length; i++) {
+      buildBlock(wall, stone[i], 0, bands.slice(0,i).reduce((a,b) => a+b,0) + bands[i]/2, 0,
+        width - i * .35, bands[i], 4.6 - i * .36);
+    }
+    for (let i = 0; i < width; i += 1.8) {
+      const xx = i - width / 2 + .72;
+      const h = .7 + rnd() * .77 + tier * .29;
+      buildBlock(wall, stone[Math.floor(rnd()*4)], xx, .95+h*.5, 1.2, 1.42, h, .72);
+      if (rnd() > .37) buildBlock(wall, stone[3], xx, 1.02+h, 1.3, 1.58, .12, .91);
+    }
+    return wall;
+  }
+
+  function arcade(x,z,count,angle,scale) {
+    const arcades = quay(x,z,count*3.2+2,angle,1);
+    arcades.scale.setScalar(scale);
+    const arch = new THREE.Shape();
+    arch.moveTo(-1.63, 0);
+    arch.lineTo(-.97, 0);
+    arch.lineTo(-.97, 2.01);
+    arch.lineTo(-.68, 2.67);
+    arch.lineTo(0, 2.95);
+    arch.lineTo(.68, 2.67);
+    arch.lineTo(.97, 2.01);
+    arch.lineTo(.97, 0);
+    arch.lineTo(1.63, 0);
+    arch.lineTo(1.63, 3.43);
+    arch.lineTo(-1.63, 3.43);
+    arch.closePath();
+    const geometry = new THREE.ExtrudeGeometry(arch, {depth:.52,bevelEnabled:false});
+    for (let i = 0; i < count; i++) {
+      if (i === count - 2) continue;
+      const xx = (i-(count-1)/2)*3.24;
+      const archway = new THREE.Mesh(geometry, stone[(i+1)%4]);
+      archway.position.set(xx,1.1,-.18);
+      arcades.add(archway);
+      buildBlock(arcades, stone[3], xx,4.57,.09,3.24,.16,1.09);
+      buildBlock(arcades, stone[0], xx,4.73,.08,3.18,.17,.83);
+      buildBlock(arcades, gold, xx,4.44,.36,.34,.22,.10);
+    }
+  }
+
+  function tower(x,z,h,turn) {
+    const pier = quay(x,z,7,turn,1);
+    buildBlock(pier, stone[2], 0,1.46,0,5.66,.59,4.05);
+    buildBlock(pier, stone[1], 0,1.94,0,4.66,.45,3.59);
+    buildBlock(pier, stone[3], 0,2.3,0,3.92,.3,3.2);
+    for (const side of [-1,1]) {
+      const buttress = buildBlock(pier, stone[0], side*1.51,2.67+h*.32,.43,.69,h*.68,1.85);
+      buttress.rotation.z = side*.078;
+    }
+    buildBlock(pier, stone[1], 0,2.35+h*.49,0,2.41,h*.98,2.34);
+    buildBlock(pier, stone[2], 0,2.35+h*.54,1.18,1.03,h*.68,.05);
+    buildBlock(pier, accent, 0,2.35+h*.68,1.21,.62,h*.36,.035);
+    buildBlock(pier, stone[3], 0,2.48+h,0,2.79,.24,2.68);
+    buildBlock(pier, stone[0], 0,2.75+h,0,1.94,.35,1.79);
+    const halo = new THREE.Mesh(new THREE.RingGeometry(.29,.35,16), gold);
+    halo.position.set(0,2.35+h*.61,1.25);
+    pier.add(halo);
+  }
+
+  arcade(-25,-24,7,.19,1.28);
+  arcade(25,-28,6,-.21,1.43);
+  arcade(1,-51,8,-.06,1.05);
+  tower(-38,-34,11.2,.17);
+  tower(-18,-29,7.1,.22);
+  tower(19,-31,9.5,-.12);
+  tower(37,-36,13.4,-.24);
+  for (let i = 0; i < 25; i++) {
+    const x = (rnd()-.5)*104;
+    const z = -18-rnd()*33;
+    const size = 1+rnd()*2.6;
+    const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 0), stone[i % stone.length]);
+    rock.position.set(x,-.17,z);
+    rock.scale.set(1+2*rnd(),.36+rnd()*.28,1+rnd()*.55);
+    rock.rotation.y = rnd()*tau;
+    ruins.add(rock);
+  }
+  const lamp = new THREE.MeshBasicMaterial({color:0xf5c79a});
+  for (const [x,z] of [[-38,-24],[-31,-22],[-23,-20],[-16,-20],[14,-18],[22,-19],[31,-22],[39,-23]]) {
+    buildBlock(ruins, stone[2], x,.41,z,.63,.82,.62);
+    buildBlock(ruins, lamp, x,.83,z,.27,.29,.28);
   }
   for (let i = 0; i < 8; i++) {
     buildBlock(scene, stone[i % 4], (i - 3.5) * 1.07 + 8.2, .02 + rnd() * .07, 2, 1.06, .37, 5.4);
@@ -249,7 +401,7 @@ export function makeStage(THREE, scene) {
     spark.draw(charge * .9, orbit);
     goldSpark.draw(charge * .96, orbit);
     debris.draw(impact * .94, ([a,b,c,d], pos, i) => {
-      const age = Math.min(1, Math.max(0, (t - 30) / 1.9));
+      const age = Math.min(1, Math.max(0, (t - discharge.hit) / 1.9));
       const distance = age * (4 + c * 12) + .15;
       pos[i] = target.x + Math.cos(a * tau) * distance;
       pos[i+1] = Math.max(.06, target.y + b * .5 + (d * 5 + .7) * age - 4 * age * age);
@@ -264,11 +416,12 @@ export function makeStage(THREE, scene) {
     sunBlue.opacity = .66 * charge;
     sunWhite.opacity = charge;
 
-    const fire = t >= 26.4 && t < 31.2 ? Math.min(1, (t-26.4)*3, (31.2-t)*1.7) : 0;
+    const fire = t >= discharge.start && t < discharge.fade ? Math.min(1, (t-discharge.start)*4, (discharge.fade-t)*2.7) : 0;
     beam.visible = fire > 0;
     vector.subVectors(target, start);
     if (beam.visible) {
-      const reach = Math.min(1, (t - 26.4) * 2.5);
+      const progress = Math.min(1, (t - discharge.start) / (discharge.hit - discharge.start));
+      const reach = progress * (.66 + .34 * progress);
       mid.copy(start).addScaledVector(vector, reach / 2);
       beam.position.copy(mid);
       beam.quaternion.setFromUnitVectors(up, vector.clone().normalize());
@@ -294,7 +447,7 @@ export function makeStage(THREE, scene) {
     });
     shock.visible = impact > .005;
     shock.position.set(target.x, .14, target.z);
-    shock.scale.setScalar(.9 + Math.max(0,t-30) * 12);
+    shock.scale.setScalar(.9 + Math.max(0,t-discharge.hit) * 12);
     shockMaterials.forEach((mat,i) => { mat.opacity = impact * (1-i*.26); });
   }
   return { update, resume() { sky.material.needsUpdate = true; } };

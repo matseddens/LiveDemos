@@ -1,7 +1,7 @@
 import { createAudio } from './audio.js';
 import { buildGuardian, buildBoss } from './models.js';
 import { Combat, statuses } from './combat.js';
-import { makeStage } from './stage.js';
+import { discharge, makeStage } from './stage.js';
 
 const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
@@ -70,13 +70,13 @@ function run(THREE) {
   });
 
   const shots = [
-    {t:0, end:4, a:[4.4,3.45,10.6], b:[6.1,3.22,8.45], c:[7.9,2.2,2.0], d:[8.2,1.94,2]},
+    {t:0, end:4, a:[4.7,3,9.1], b:[6.85,2.9,6.9], c:[8.15,2.15,2.04], d:[8.25,2.37,2.04]},
     {t:4, end:7, a:[2.9,1.38,10.1], b:[-2,1.03,7.9], c:[-1,.60,-1], d:[-7,.54,-.5]},
     {t:7, end:14, a:[-16,.9,13], b:[-12,4.3,17], c:[-6,.8,-.8], d:[-6,6.1,-.8]},
     {t:14, end:20, a:[-19,5.5,17], b:[3,7.3,19], c:[-7,6.8,0], d:[-7,6.5,.1]},
-    {t:20, end:26.4, a:[-.7,5.8,7.2], b:[-1.3,6.1,4.7], c:[-6,5.8,1.65], d:[-6,5.45,1.95]},
-    {t:26.4, end:30, a:[1.4,4.8,24.5], b:[3.5,4.9,21], c:[.3,4.25,.8], d:[.8,4.05,1.45]},
-    {t:30, end:34, a:[4.1,2.8,8.7], b:[5.7,3.05,10.3], c:[8.6,2.1,2], d:[8.55,1.9,1.95]},
+    {t:20, end:discharge.start, a:[-.7,5.8,7.2], b:[-1.3,6.1,4.7], c:[-6,5.8,1.65], d:[-6,5.45,1.95]},
+    {t:discharge.start, end:discharge.hit, a:[1.4,4.8,24.5], b:[3.5,4.9,21], c:[.3,4.25,.8], d:[.8,4.05,1.45]},
+    {t:discharge.hit, end:34, a:[4.9,2.62,7.9], b:[6.5,3.1,9.6], c:[8.8,2.16,2], d:[8.55,1.9,1.95]},
     {t:34, end:40, a:[4.2,3.5,10.8], b:[4.4,3.45,10.6], c:[8.4,2.08,2], d:[7.9,2.2,2.0]}
   ];
 
@@ -87,8 +87,8 @@ function run(THREE) {
     [14,'reveal','Belgranodon','Pulsá Boost cuando el medidor indique «BOOST».'],
     [18.4,'counter',null,'Belgranodon absorbe el segundo golpe.'],
     [20,'charge','Sol de Mayo','La energía sagrada se concentra en el Sol de Mayo.'],
-    [26.4,'fire','Aurora Celestial','Belgranodon descarga la energía acumulada.'],
-    [30,'impact',null],
+    [discharge.start,'fire','Aurora Celestial','Belgranodon descarga la energía acumulada.'],
+    [discharge.hit,'impact',null],
     [34.05,'status',null,'Slow reduce la frecuencia de las acciones de la jefa.'],
     [34.65,'status',null,'DEF Down reduce su defensa física.'],
     [35.25,'status',null,'Spirit Down reduce su resistencia mágica.'],
@@ -134,7 +134,7 @@ function run(THREE) {
     look.set(...shot.c.map((n,i) => lerp(n,shot.d[i],mix)));
     camera.lookAt(look);
     if (!reduceMotion.matches && mode === 'cinematic') {
-      const amplitude = t > 30 ? .068 * Math.exp(-(t-30)*2.8) :
+      const amplitude = t >= discharge.hit ? .068 * Math.exp(-(t-discharge.hit)*2.8) :
         (t > 7 && t < 14 ? .028 * Math.sin((t-7)*Math.PI/7) : 0);
       camera.position.x += Math.sin(t * 63) * amplitude;
       camera.position.y += Math.cos(t * 59) * amplitude;
@@ -163,7 +163,7 @@ function run(THREE) {
   function handleEvent(event) {
     const [t,cue,caption,text] = event;
     if (cue) audio.cue(cue);
-    if (caption) title(caption, cue === 'fire' ? 3.2 : 2.45);
+    if (caption) title(caption, cue === 'fire' ? discharge.hit - discharge.start : 2.45);
     if (text) message(text);
     if (cue === 'counter') {
       combat.counter();
@@ -249,8 +249,8 @@ function run(THREE) {
     guardian.root.position.y = lerp(-15,0,rise) - withdrawal * 16;
     guardian.root.rotation.y = .38 + .16 * ease((t-19)/7);
     guardian.root.visible = film && t >= 7.4 && t < 38;
-    const charge = film ? ease((t-19.6)/6.1) * (1-ease((t-29.95)/1.45)) : 0;
-    const impact = film && t >= 30 ? Math.exp(-(t-30)*1.67) : 0;
+    const charge = film ? ease((t-19.6)/6.1) * (1-ease((t-discharge.hit)/1.45)) : 0;
+    const impact = film && t >= discharge.hit ? Math.exp(-(t-discharge.hit)*1.67) : 0;
     const eruption = film ? Math.sin(Math.PI * clamp((t-6.8)/11.3)) * .94 : 0;
     guardian.update(age, rise, charge);
     guardian.root.updateMatrixWorld(true);
@@ -259,13 +259,13 @@ function run(THREE) {
 
     boss.root.position.copy(locationB);
     if (film) {
-      boss.root.position.x += 1.23 * Math.sin(Math.PI * clamp((t-30)/3.8));
-      boss.root.position.y += .68 * Math.sin(Math.PI * clamp((t-30)/1.7));
+      boss.root.position.x += 1.23 * Math.sin(Math.PI * clamp((t-discharge.hit)/3.8));
+      boss.root.position.y += .68 * Math.sin(Math.PI * clamp((t-discharge.hit)/1.7));
     }
     boss.root.rotation.y = Math.atan2(camera.position.x-boss.root.position.x, camera.position.z-boss.root.position.z);
-    const pose = film && t >= 25 && t < 30 ? 'brace' :
+    const pose = film && t >= 25 && t < discharge.hit ? 'brace' :
       feedback > .53 && feedbackKind === 'hit' ? 'hit' :
-      film && t >= 30 && t < 34 ? 'recover' : 'idle';
+      film && t >= discharge.hit && t < 34 ? 'recover' : 'idle';
     boss.update(age, pose, Math.max(impact, feedbackKind === 'hit' ? feedback * .46 : 0));
     target.copy(boss.root.position);
     target.y += 1.84;
@@ -273,7 +273,7 @@ function run(THREE) {
 
     const liveBoost = film && combat.isBoosting(t);
     const blocked = liveBoost && combat.isBlocked(t);
-    ui.boostMeter.hidden = !(film && t >= 14 && t < 30);
+    ui.boostMeter.hidden = !(film && t >= 14 && t < discharge.hit);
     ui.boostMeter.classList.toggle('blocked', blocked);
     ui.boostSignal.textContent = blocked ? '× ESPERÁ' : 'BOOST';
     ui.boostValue.textContent = combat.boost + '%';
@@ -295,14 +295,14 @@ function run(THREE) {
     }
     ui.shot.hidden = shotEnd <= age || !showShot;
     ui.shot.textContent = showShot;
-    ui.pulse.style.opacity = reduceMotion.matches ? 0 : .25 * impact + (film ? .12 * Math.max(0, 1 - Math.abs(t - 26.45) * 3) : 0);
+    ui.pulse.style.opacity = reduceMotion.matches ? 0 : .25 * impact + (film ? .12 * Math.max(0, 1 - Math.abs(t - discharge.start - .05) * 3) : 0);
     ui.attack.hidden = ui.magic.hidden = !['battle','ended'].includes(mode);
     ui.attack.disabled = ui.magic.disabled = mode !== 'battle' || combat.actionClock > 0;
     ui.vitals.textContent = 'Invocador ' + fmt(combat.player) + ' PV · Belgranodon ' + fmt(combat.guardian) +
       ' PV' + (combat.active >= 4 ? ' · Coste enemigo ' + (22+combat.inflation*12) : '');
     renderer.render(scene,camera);
     const audioPhase = t < 4 ? 'battle' : t < 7 ? 'summon' : t < 14 ? 'emerge' :
-      t < 20 ? 'reveal' : t < 26.4 ? 'charge' : t < 30 ? 'fire' : t < 34 ? 'impact' : 'aftermath';
+      t < 20 ? 'reveal' : t < discharge.start ? 'charge' : t < discharge.hit ? 'fire' : t < 34 ? 'impact' : 'aftermath';
     audio.update(sequence, film ? audioPhase : 'idle', charge);
   }
 
@@ -344,4 +344,6 @@ function run(THREE) {
   });
   requestAnimationFrame(frame);
 }
+
+
 
