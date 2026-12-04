@@ -150,6 +150,7 @@ Belgranodón-M4/
     ├── hud-sheet.mjs       hoja de contactos del HUD
     ├── audio-check.mjs     render offline y determinismo del audio
     ├── ps1-smoke.mjs       prueba de humo del pipeline
+    ├── pages-check.mjs     comprobación de la URL publicada (navegador real)
     ├── peek.mjs            herramienta de revisión: capturas puntuales
     ├── lib/harness.mjs     servidor efímero + Chrome headless
     └── evidence/           resultados y capturas
@@ -169,6 +170,7 @@ No hay paso de build: el navegador carga los módulos tal cual están.
 ```bash
 npm test              # 22 pruebas de combate (Node, sin navegador)
 npm run test:browser  # hojas, audio y verificación completa (navegador real)
+node tests/pages-check.mjs <url>  # la copia publicada en GitHub Pages
 ```
 
 Las pruebas de navegador usan el Chrome o Edge del sistema (o el que indique
@@ -181,6 +183,7 @@ Las pruebas de navegador usan el Chrome o Edge del sistema (o el que indique
 | `guardian-sheet.mjs` | pasa: 1184 triángulos, 44 mallas, 12 vistas, sin errores |
 | `audio-check.mjs` | pasa: sin NaN, niveles dentro de límites, determinismo ≤ 0,001 |
 | `ps1-smoke.mjs`, `boss-sheet.mjs`, `hud-sheet.mjs` | pasan |
+| `pages-check.mjs` | 9 de 9 en la URL publicada: 200, sin errores, clic real en «Iniciar», +3,00 s de secuencia en 3,02 s de reloj (39,7 fps), Boost 100 → 105 con cinco pulsaciones reales, salida de audio con RMS 0,2989, tramo 3 con el guardián visible en t = 9,0 s |
 
 Lo que cubre `verify.mjs` (57 comprobaciones): título, los 8 tramos, cámara
 siempre en movimiento, Boost (tope, penalización y sin pulsar), daño con y sin
@@ -291,6 +294,19 @@ resultados negativos.
    contactos agrandada. Se recortó la zona del cuadro original y de la hoja: el
    texto dice "RINDE" en los dos. Fue un artefacto del reescalado no entero de
    la hoja, no un defecto de la demo.
+6. **La comprobación de la URL publicada no se había ejecutado nunca.** El
+   script existía y pasaba `node --check`, pero nunca corrió contra Pages. Tal
+   como estaba escrito, además, abría `index.html` en lugar de la URL que se
+   entrega y solo hacía un `seek` a t = 9 s: probaba que los módulos cargan, no
+   que se pueda jugar. Ahora abre la URL exacta, hace clic real en «Iniciar»,
+   mide el avance en tiempo real, pulsa Espacio cinco veces y mide la señal de
+   audio. Resultado: 9 de 9, sin errores.
+7. **La paridad de bytes entre la fuente y la copia publicada parecía fallar.**
+   La comparación de SHA-256 sobre el árbol de trabajo marcaba los 18 archivos
+   como distintos. Era el fin de línea: la fuente usa LF (`.gitattributes` con
+   `eol=lf`) y el árbol de trabajo de LiveDemos usa CRLF (`core.autocrlf=true`,
+   sin `.gitattributes`). Contra el blob del commit, que es lo que Pages sirve,
+   los 18 archivos son idénticos byte a byte.
 
 ## Limitaciones detectadas
 
@@ -317,6 +333,11 @@ resultados negativos.
 - **`tests/evidence/peek/`** es salida temporal de la herramienta de revisión y
   está ignorada por Git. Quedó en el disco local porque el borrado recuperable
   del entorno rechazó la ruta.
+- **La API de pruebas `window.__BELG__` queda expuesta en la copia publicada:**
+  desde la consola se puede pausar, saltar a cualquier instante o fijar el
+  Boost. No afecta el juego y es la misma que usan las pruebas, pero no es un
+  build de producción.
+
 ## Publicación
 
 - **URL jugable:** [matseddens.github.io/LiveDemos/tales-of-gipparia/Belgranodón-M4](https://matseddens.github.io/LiveDemos/tales-of-gipparia/Belgranod%C3%B3n-M4/)
@@ -324,6 +345,14 @@ resultados negativos.
 - **Copia publicada:** repositorio `LiveDemos`, carpeta
   `tales-of-gipparia/Belgranodón-M4/`, con `index.html`, `README.md`,
   `package.json`, `src/` y `vendor/`. Las pruebas y la evidencia no se publican.
+- **Verificación de la URL publicada:** `node tests/pages-check.mjs <url>` abre
+  la URL entregada en el navegador real y recorre el camino del jugador.
+  Resultado medido: 9 de 9 comprobaciones, sin errores de página ni respuestas
+  4xx/5xx, 15 recursos servidos desde la carpeta, +3,00 s de secuencia en 3,02 s
+  de reloj (39,7 fps por software), Boost 100 → 105 con cinco pulsaciones reales
+  de Espacio, salida de audio con RMS 0,2989 y contexto `running`, y el guardián
+  visible en t = 9,0 s. La evidencia queda en `tests/evidence/pages/` de la
+  fuente.
 
 La carpeta lleva tilde, así que en la URL aparece codificada como
 `Belgranod%C3%B3n-M4`.
