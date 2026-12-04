@@ -1,7 +1,7 @@
-import { createAudio } from './audio.js';
-import { buildGuardian, buildBoss } from './models.js?v=2';
+import { createAudio } from './audio.js?v=4';
+import { buildGuardian, buildBoss } from './models.js?v=4';
 import { Combat, statuses } from './combat.js';
-import { discharge, makeStage } from './stage.js?v=3';
+import { discharge, makeStage } from './stage.js?v=4';
 
 const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
@@ -76,7 +76,8 @@ function run(THREE) {
     {t:14, end:20, a:[-19,5.5,17], b:[3,7.3,19], c:[-7,6.8,0], d:[-7,6.5,.1]},
     {t:20, end:discharge.start, a:[-.7,5.8,7.2], b:[-1.3,6.1,4.7], c:[-6,5.8,1.65], d:[-6,5.45,1.95]},
     {t:discharge.start, end:discharge.hit, a:[1.4,4.8,24.5], b:[3.5,4.9,21], c:[.3,4.25,.8], d:[.8,4.05,1.45]},
-    {t:discharge.hit, end:34, a:[4.9,2.62,7.9], b:[6.5,3.1,9.6], c:[8.8,2.16,2], d:[8.55,1.9,1.95]},
+    {t:discharge.hit, end:29.0, a:[5.5,2.8,8.3], b:[6.0,3.0,8.7], c:[8.8,2.23,2], d:[8.55,2.16,1.95]},
+    {t:29.0, end:34, a:[1.2,4.85,22.5], b:[4.7,4.2,20.4], c:[.8,4.35,.6], d:[2.4,3.5,.7]},
     {t:34, end:40, a:[4.2,3.5,10.8], b:[4.4,3.45,10.6], c:[8.4,2.08,2], d:[7.9,2.2,2.0]}
   ];
 
@@ -289,7 +290,7 @@ function run(THREE) {
       projected.y += 1.37 + .39 * (1.5 - feedback);
       projected.project(camera);
       ui.damage.textContent = fmt(floatDamage);
-      ui.damage.style.left = lerp(29, 81, clamp((projected.x + 1) / 2)) + '%';
+      ui.damage.style.left = (lerp(29, 81, clamp((projected.x + 1) / 2)) - (film && t < 29 ? 13 : 0)) + '%';
       ui.damage.style.top = Math.max(15,(1 - projected.y) * 50) + '%';
       ui.damage.style.opacity = Math.min(1, feedback * 2.5);
     }
@@ -304,7 +305,7 @@ function run(THREE) {
     renderer.render(scene, camera);
     const audioPhase = t < 4 ? 'battle' : t < 7 ? 'summon' : t < 14 ? 'emerge' :
       t < 20 ? 'reveal' : t < discharge.start ? 'charge' : t < discharge.hit ? 'fire' : t < 34 ? 'impact' : 'aftermath';
-    audio.update(sequence, film ? audioPhase : 'idle', charge);
+    audio.update(age, film ? audioPhase : mode === 'battle' ? 'duel' : 'idle', charge);
   }
 
   function frame(now) {

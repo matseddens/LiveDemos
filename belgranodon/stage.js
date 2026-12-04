@@ -366,10 +366,76 @@ export function makeStage(THREE, scene) {
   });
   scene.add(shock);
 
+  // Each shell sends a crown of colored trails outward on ballistic paths.
+  const shells = [
+    [0,0,0,0,8.2,0xa6d6ff], [.09,-1.2,.9,-.5,6.1,0xb693ff],
+    [.19,1.5,.4,-1.1,5.9,0xffdd9d], [.34,-4.4,3.5,-4.2,5.2,0xa6d6ff],
+    [.51,3.1,3.5,-4.8,6.8,0xbf9dff], [.70,-6.3,5.0,-3.5,5.4,0xffce90],
+    [.92,.7,6.3,-6.1,5.0,0x9ddcff], [1.12,4.2,2.9,-4.9,6.6,0xffce90],
+    [1.34,-2.7,4.1,-6.2,5.7,0xa98dff], [1.50,1.8,5.8,-7.2,4.2,0xfff1c7]
+  ].map(([delay,x,y,z,speed,tint], index) => {
+    const count = index < 3 ? 72 : 43;
+    const position = new Float32Array(count * 6);
+    const colors = new Float32Array(count * 6);
+    const tips = new Float32Array(count * 3);
+    const trailGeometry = new THREE.BufferGeometry();
+    trailGeometry.setAttribute('position', new THREE.BufferAttribute(position, 3).setUsage(THREE.DynamicDrawUsage));
+    trailGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
+    const tipGeometry = new THREE.BufferGeometry();
+    tipGeometry.setAttribute('position', new THREE.BufferAttribute(tips, 3).setUsage(THREE.DynamicDrawUsage));
+    const trails = new THREE.LineSegments(trailGeometry, new THREE.LineBasicMaterial({
+      vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    const heads = new THREE.Points(tipGeometry, new THREE.PointsMaterial({
+      color: tint, size: .105, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    trails.frustumCulled = heads.frustumCulled = false;
+    scene.add(trails, heads);
+    const color = new THREE.Color(tint);
+    const rays = Array.from({length: count}, (_, i) => {
+      const angle = i / count * tau + (rnd() - .5) * .16;
+      const distance = speed * (.49 + rnd() * .51);
+      return [Math.cos(angle)*distance, Math.sin(angle)*distance, (rnd()-.5)*distance*.95, .45+rnd()*.47];
+    });
+    return { delay,x,y,z,trails,heads,position,colors,tips,color,rays };
+  });
+  const blast = new THREE.PointLight('#b8caff', 0, 23, 1.45);
+  scene.add(blast);
+  const skySeal = sun.clone(true);
+  scene.add(skySeal);
+
+  function fireworks(t, target) {
+    const sinceHit = t - discharge.hit;
+    blast.position.copy(target);
+    blast.intensity = sinceHit >= 0 ? 139 * Math.exp(-sinceHit * 3.5) : 0;
+    for (const shell of shells) {
+      const age = sinceHit - shell.delay;
+      shell.trails.visible = shell.heads.visible = age >= 0 && age < 1.23;
+      if (!shell.heads.visible) continue;
+      const fade = Math.max(0, 1 - age / 1.23);
+      shell.heads.material.opacity = fade * .86;
+      const flight = 1.14 * (1 - Math.exp(-age * 2.6));
+      const tail = Math.max(0, flight - (.22 + .27 * fade));
+      const ox = target.x + shell.x, oy = target.y + shell.y, oz = target.z + shell.z;
+      shell.rays.forEach(([vx,vy,vz,brightness], i) => {
+        const tx = ox + vx * flight, ty = Math.max(.04,oy + vy * flight - age * age * 2.2), tz = oz + vz * flight;
+        shell.tips.set([tx,ty,tz], i*3);
+        shell.position.set([ox+vx*tail,Math.max(.04,oy+vy*tail-age*age*1.5),oz+vz*tail,tx,ty,tz], i*6);
+        const alpha = fade * brightness;
+        const {r,g,b} = shell.color;
+        shell.colors.set([r*alpha*.03,g*alpha*.04,b*alpha*.11,r*alpha,g*alpha,b*alpha], i*6);
+      });
+      shell.trails.geometry.attributes.position.needsUpdate = true;
+      shell.trails.geometry.attributes.color.needsUpdate = true;
+      shell.heads.geometry.attributes.position.needsUpdate = true;
+    }
+  }
+
   const up = new THREE.Vector3(0, 1, 0);
   const mid = new THREE.Vector3();
   const vector = new THREE.Vector3();
   function update(t, camera, start, target, charge, erupt, appearance, impact) {
+    fireworks(t, target);
     sky.material.uniforms.t.value = t;
     sky.material.uniforms.energy.value = charge;
     waterUniforms.t.value = t;
@@ -415,6 +481,13 @@ export function makeStage(THREE, scene) {
     sunGold.opacity = .9 * charge;
     sunBlue.opacity = .66 * charge;
     sunWhite.opacity = charge;
+    skySeal.visible = charge > .42;
+    if (skySeal.visible) {
+      skySeal.position.set(start.x + 5.1, start.y + 8.2, start.z - 9);
+      skySeal.quaternion.copy(camera.quaternion);
+      skySeal.rotateZ(t * .15);
+      skySeal.scale.setScalar(1.58 + charge * .88);
+    }
 
     const fire = t >= discharge.start && t < discharge.fade ? Math.min(1, (t-discharge.start)*4, (discharge.fade-t)*2.7) : 0;
     beam.visible = fire > 0;

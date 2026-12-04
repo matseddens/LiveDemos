@@ -32,7 +32,7 @@ cancelada devuelve el control al jugador antes de aplicar Aurora Celestial.
 el entorno, los shaders y las partículas. `models.js` construye el monumento,
 el emblema, las banderas y la caricatura a partir de geometría y Canvas.
 `combat.js` mantiene el estado de combate. `audio.js` sintetiza la música y los
-efectos con Web Audio. El primer gesto habilita el sonido.
+efectos con Web Audio. El primer gesto habilita el sonido. El tema original de combate corre a 141 BPM con bajo, batería, cuerdas, metales y coro sintetizados, y sigue en el duelo posterior. Las ráfagas de Aurora Celestial son trayectorias de partículas calculadas en tiempo real.
 
 Cuando la descarga alcanza a la jefa, el cambio de plano, el retroceso y el daño
 comparten el mismo instante. El Paraná refleja la escena a 213 × 120.
@@ -51,5 +51,6 @@ servicios externos durante la partida.
 La coreografía, los planos, el HUD, la geometría, la caricatura y la música
 se implementaron para esta demo. El puerto, el ataque y el combate posterior
 pertenecen a una sola escena de demostración.
+
 
 

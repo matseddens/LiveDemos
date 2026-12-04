@@ -6,6 +6,18 @@ const score = [
   [38, 45, 53, 65], [46, 53, 57, 65], [43, 50, 58, 69], [45, 52, 61, 67],
   [38, 45, 54, 69], [34, 46, 53, 65], [36, 48, 55, 64], [38, 45, 54, 62],
 ]
+const themes = [
+  [74,0,77,79,81,0,77,76,74,0,72,74,77,0,0,69],
+  [70,0,74,77,81,0,77,74,72,0,74,0,70,0,0,72],
+  [74,0,79,81,82,0,81,79,77,0,74,77,79,0,0,82],
+  [81,0,79,77,76,0,73,76,81,0,85,0,84,81,79,76],
+  [86,0,0,81,84,0,81,77,79,0,81,0,77,0,76,74],
+  [81,0,84,0,86,0,84,81,84,0,88,0,86,0,81,77],
+  [79,0,82,84,86,0,82,79,81,0,79,77,74,0,77,79],
+  [81,0,0,76,79,0,77,76,73,0,76,0,81,0,85,0]
+]
+const rhythm = [0, 0, 1, 0, 0, 2, 0, 1, 0, 0, 1, 0, 2, 0, 1, 3]
+const subdivision = 0.1063829787 // Sixteenth notes at 141 BPM.
 
 export function createAudio() {
   let context, master, bus, ambience, wind, current, chargeVoice, noiseBuffer
@@ -157,6 +169,56 @@ export function createAudio() {
     }
   }
 
+  function playBattleStep(now, step, phase) {
+    const bar = Math.floor(step / 16) % score.length
+    const beat = step % 16
+    const chord = score[bar]
+    const full = phase === 'charge' || phase === 'fire' || phase === 'duel' || phase === 'reveal'
+    const weight = phase === 'impact' ? 0.44 : full ? 1 : .79
+    const walking = chord[rhythm[beat]]
+    const bass = midi(walking > 47 ? walking - 12 : walking)
+    const head = themes[bar % themes.length][beat]
+    const downbeat = beat === 0 || beat === 8
+
+    tone(now, bass, .105 + (downbeat ? .035 : 0), (downbeat ? .11 : .07) * weight, 'sawtooth', bass, .008, 430)
+    if (beat % 2 === 0) {
+      const string = midi(chord[1 + (beat / 2) % 3] + 12)
+      tone(now + .012, string, .174, .033 * weight, 'sawtooth', string, .026, 1620)
+    }
+    if (downbeat || beat === 6 || beat === 11 || (full && beat === 14)) {
+      tone(now, 142, .19, .21 * weight, 'sine', 42, .005)
+      noise(now, 870, .048, .051 * weight, 'lowpass', .004)
+    }
+    if (beat === 4 || beat === 12 || (full && beat === 15)) {
+      noise(now, 1820, .16, .145 * weight, 'highpass', .006, 1150)
+      tone(now, 167, .12, .091 * weight, 'triangle', 106, .005)
+    }
+    if (beat % 2 === 0 || full) {
+      noise(now, beat % 4 === 2 ? 6320 : 8420, beat % 4 === 2 ? .084 : .045,
+        (beat % 2 === 0 ? .053 : .028) * weight, 'highpass', .005)
+    }
+
+    if (head) {
+      const pitch = midi(head + (bar >= 8 && bar < 12 && head < 81 ? 12 : 0))
+      const next = themes[bar % themes.length][(beat + 1) % 16]
+      const tail = next === 0 && beat !== 15 ? .215 : .112
+      tone(now, pitch, tail, .07 * weight, 'sawtooth', pitch * .998, .012, full ? 2850 : 2160)
+      tone(now + .009, pitch * .998, tail, .036 * weight, 'triangle', pitch, .022)
+      if (beat % 4 === 0) tone(now + .024, pitch / 2, tail + .055, .029 * weight, 'square', pitch / 2, .02, 930)
+    }
+
+    if (beat === 0 || (full && beat === 10)) {
+      const duration = beat === 0 ? .44 : .23
+      for (const note of chord.slice(1)) {
+        const pitch = midi(note)
+        tone(now, pitch, duration, .045 * weight, 'sawtooth', pitch, .044, 1780)
+        tone(now + .018, pitch * 1.003, duration, .017 * weight, 'triangle', pitch, .032)
+      }
+    }
+    if (full && beat === 0 && bar % 2 === 0) choir(now, chord.slice(1), .044, 1.65)
+    if (beat === 0 && bar % 4 === 0) noise(now, 7800, .73, .087 * weight, 'highpass', .012, 2800)
+  }
+
   function cue(name) {
     if (!context || context.state !== 'running') return
     startBus()
@@ -193,7 +255,11 @@ export function createAudio() {
       case 'impact':
         tone(now, 84, 1.22, 0.39, 'triangle', 34, 0.026)
         noise(now, 1210, 1.38, 0.49, 'lowpass', 0.028, 150)
-        noise(now + 0.21, 1895, 0.45, 0.12)
+        for (const [offset, pitch] of [[.13,74],[.31,78],[.53,81],[.78,86],[1.05,90]]) {
+          noise(now + offset, 1900 + pitch * 29, .25, .118, 'bandpass', .006, 1100)
+          tone(now + offset, midi(pitch), .34, .056, 'triangle', midi(pitch+3), .008)
+        }
+        choir(now + .05, [50, 57, 66, 69, 74], .061, 2.0)
         break
       case 'status':
         for (let i = 0; i < 4; i++) bell(now + i * 0.16, midi([77, 74, 69, 66][i]), 0.044, 0.75)
@@ -223,7 +289,7 @@ export function createAudio() {
     if (!context || context.state !== 'running') return
     startBus()
     const now = context.currentTime
-    const playing = time >= 0 && time < 40 && phase !== 'idle' && phase !== 'cancelled'
+    const playing = phase !== 'idle' && phase !== 'cancelled'
     const swell = playing && time >= 6 && time < 33 ? 1 : 0
     const breeze = 0.20 + 0.057 * Math.sin(time * 2.2)
     wind.gain.setTargetAtTime(playing ? breeze * (0.43 + swell * 0.57) : 0, now, 0.25)
@@ -231,22 +297,11 @@ export function createAudio() {
     chargeVoice.gain.gain.setTargetAtTime(playing ? charge * 0.087 : 0, now, 0.09)
     chargeVoice.oscillator.frequency.setTargetAtTime(81 + charge * 172, now, 0.095)
     if (!playing) return
-    const step = Math.floor(time / 0.60)
-    if (step === lastStep) return
-    lastStep = step
-    const segment = Math.min(score.length - 1, Math.floor(step / 4))
-    const notes = score[segment]
-    const beat = step % 4
-    const crescendo = time > 12 && time < 28
-    const start = now + 0.014
-    if (beat === 0) {
-      tone(start, midi(notes[0]), 2.35, crescendo ? 0.13 : 0.074, 'triangle', midi(notes[0]), 0.12, 340)
-      choir(start, notes.slice(1), crescendo ? 0.037 : 0.021, 2.57)
-      if (crescendo) tone(start, 76, 0.36, 0.13, 'triangle', 42, 0.019)
+    const latest = Math.floor((time + .045) / subdivision)
+    for (let step = Math.max(lastStep + 1, latest - 1); step <= latest; step++) {
+      playBattleStep(now + Math.max(.011, step * subdivision - time), step, phase)
     }
-    if (beat === 2 || (crescendo && beat === 3)) {
-      bell(start, midi(notes[beat] + 12), crescendo ? 0.044 : 0.026, 1.04)
-    }
+    lastStep = latest
   }
 
   return { unlock, setMuted, reset, cue, update }
