@@ -2,7 +2,7 @@
 
 Biblioteca musical estática de Gippy para LiveDemos. La primera versión incluye Aqua Stellata, reproducción Web Audio, sala visual, ficha con descargas, favoritos y banco de mezcla por canal.
 
-[Igual que en el taller, abrir la biblioteca](https://matseddens.github.io/LiveDemos/Gippy%20Tracker-Master/).
+[Abrir la biblioteca](https://matseddens.github.io/LiveDemos/Gippy%20Tracker-Master/).
 
 ## Desarrollo
 

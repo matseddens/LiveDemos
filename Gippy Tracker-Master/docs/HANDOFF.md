@@ -1,6 +1,6 @@
 # Relevo para Gippy y Matías
 
-Entrada de Pages prevista en [Gippy Tracker-Master](https://matseddens.github.io/LiveDemos/Gippy%20Tracker-Master/). La carpeta de destino está en `matseddens/LiveDemos`. Consultar el informe de QA para el alcance de la verificación.
+La v0.1 está disponible en [Gippy Tracker-Master](https://matseddens.github.io/LiveDemos/Gippy%20Tracker-Master/). La carpeta de destino está en `matseddens/LiveDemos`. El [informe de QA](QA_REPORT.md) registra las pruebas locales y en la URL pública.
 
 ## Inventario
 

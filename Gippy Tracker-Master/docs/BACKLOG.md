@@ -52,5 +52,5 @@
 | GTM-048 | Validación de descargas | Hecho | Incluido en v0.1. |
 | GTM-049 | Pruebas móviles y escritorio | Parcial | Edge Chromium a 1440 × 1040 y móvil emulado a 390 CSS px. Dispositivo físico y Safari pendientes. |
 | GTM-050 | Rendimiento | Parcial | Carga de catálogo y score comprobada. Falta perfil largo en móvil físico. |
-| GTM-051 | Publicación | En curso | Destino main y Pages de LiveDemos. |
-| GTM-052 | Verificación de URL pública | En curso | Requiere HTTP 200 y prueba del sitio desplegado. |
+| GTM-051 | Publicación | Hecho | Taller v0.1 en Pages de LiveDemos. |
+| GTM-052 | Verificación de URL pública | Hecho | Chrome cargó el catálogo y la partitura. El contador avanzó y la ficha expuso ambas descargas. |
