@@ -134,83 +134,151 @@ def cover():
 
 
 def sprite(pose):
-    image=Image.new("RGBA",(112,144))
-    d=ImageDraw.Draw(image)
-    edge="#302022"
-    skin="#e9a777"
-    light="#ffd0a0"
-    dark="#ae6b55"
-    coat="#227063"
-    teal="#439c84"
-    hair="#643029"
-    copper="#a74e31"
-    gold="#e6ad59"
-    bob=-1 if pose in (1,4,7) else 0
-    closed=pose in (2,9)
-    def poly(points,fill,outline=edge):
-        d.polygon(points,fill=fill,outline=outline)
-    def line(points,fill,width=1):
-        d.line(points,fill=fill,width=width)
-    d.ellipse((17,128,96,141),fill="#19171aba")
-    poly([(35,95),(77,95),(83,122),(73,131),(64,130),(60,113),(53,113),(50,130),(39,132),(29,124)],"#383341")
-    poly([(33,124),(50,124),(50,131),(30,132),(27,129)],"#4a302c")
-    poly([(65,123),(79,124),(85,129),(82,132),(63,131)],"#4a302c")
-    poly([(46,67),(65,67),(69,75),(77,79),(81,103),(75,113),(35,112),(30,104),(34,79),(44,75)],coat)
-    poly([(36,82),(42,78),(45,91),(40,104),(34,102)],teal)
-    poly([(64,76),(72,80),(76,99),(70,106),(67,89)],"#1e514d")
-    poly([(43,78),(49,82),(63,81),(68,77),(68,94),(76,106),(72,115),(40,115),(36,109),(45,94)],"#88573c")
-    poly([(47,86),(64,86),(68,99),(71,106),(42,106),(46,98)],"#b7784d")
-    d.rectangle((47,99,59,106),fill="#8e593d",outline="#d4955e")
-    d.rectangle((46,81,49,84),fill=gold)
-    d.rectangle((64,81,67,84),fill=gold)
-    # Arms are anchored at the same shoulders for the whole sheet.
-    hands={3:((25,102),(91,55)),4:((41,104),(70,102)),5:((39,106),(72,108)),
-           6:((32,106),(83,105)),7:((39,106),(64,107)),8:((23,77),(92,76)),
-           9:((42,99),(67,98)),10:((27,101),(88,89)),11:((38,105),(76,100))}
-    for shoulder,end in zip(((36,81),(75,81)),hands.get(pose,((26,105),(83,105)))):
-        elbow=((shoulder[0]+end[0])//2 + (-5 if shoulder[0]<56 else 5),(shoulder[1]+end[1])//2+3)
-        line([shoulder,elbow,end],edge,12)
-        line([shoulder,elbow,end],coat,9)
-        line([(elbow[0],elbow[1]-2),end],teal,4)
-        x,y=end
-        d.ellipse((x-4,y-4,x+4,y+4),fill=skin,outline=edge)
-        d.point((x-1,y-2),fill=light)
-    if pose in (4,6,11):
-        poly([(37,99),(50,100),(56,104),(64,100),(76,98),(74,110),(56,114),(39,110)],"#d9ba85")
-        line([(56,104),(56,112)],"#947350")
-        for y in (105,108):
-            line([(41,y),(51,y+1)],"#9a7952")
-            line([(60,y+2),(71,y)],"#9a7952")
-    if pose==7:
-        d.rounded_rectangle((35,103,76,117),radius=2,fill="#293d3c",outline=gold)
-        for x in range(39,74,5):
-            d.rectangle((x,109,x+2,113),fill=("#73c6a8" if x%3 else "#f1bd75"))
-    def head(points,fill,outline=edge):
-        poly([(x,y+bob) for x,y in points],fill,outline)
-    head([(29,32),(34,19),(49,13),(68,15),(80,25),(84,40),(80,62),(76,77),(63,68),(45,70),(34,77),(27,60)],hair)
-    head([(47,62),(65,62),(65,77),(57,82),(46,76)],dark)
-    head([(37,31),(47,23),(67,23),(77,34),(77,52),(70,66),(62,72),(53,72),(43,67),(36,56)],skin)
-    head([(43,39),(50,33),(67,31),(75,37),(74,54),(67,64),(60,67),(48,63),(42,54)],light,None)
-    head([(32,38),(32,27),(40,18),(53,15),(67,16),(78,24),(81,36),(73,34),(63,29),(54,33),(46,40),(39,47),(36,60)],copper)
-    head([(35,27),(46,20),(60,19),(66,21),(50,25),(41,33),(35,37)],"#c77344",None)
-    head([(70,28),(78,28),(83,38),(80,61),(77,68),(74,58),(77,45)],hair)
-    for x in (42,69):
-        d.ellipse((x-4,23+bob,x+5,31+bob),fill="#423029",outline=gold,width=2)
-        d.point((x+1,26+bob),fill="#82ceb2")
-    line([(46,43+bob),(50,42+bob),(54,43+bob)],hair)
-    line([(63,43+bob),(67,42+bob),(70,43+bob)],hair)
-    for x in (47,64):
+    image = Image.new("RGBA", (112, 144))
+    d = ImageDraw.Draw(image)
+    ink = "#171923"
+    navy = "#292b3c"
+    blue = "#535b84"
+    denim = "#343544"
+    fold = "#484c5e"
+    cream = "#eee6d4"
+    silver = "#a5a3a5"
+    skin = "#efc09b"
+    shade = "#b78270"
+    highlight = "#ffe0b5"
+    bob = -1 if pose in (1, 4, 7) else 0
+    closed = pose in (2, 9)
+
+    def poly(points, fill, outline=ink):
+        d.polygon(points, fill=fill, outline=outline)
+
+    def line(points, fill, width=1):
+        d.line(points, fill=fill, width=width)
+
+    d.ellipse((27, 129, 86, 139), fill="#16171bb8")
+    # Chunky lace-up boots, with soles and ankles anchored across all frames.
+    poly([(41, 114), (53, 114), (53, 126), (52, 132), (37, 132),
+          (34, 129), (37, 123)], "#252a43")
+    poly([(61, 114), (71, 114), (73, 121), (79, 124), (82, 130),
+          (79, 133), (62, 132), (58, 127)], "#292e47")
+    poly([(35, 128), (40, 125), (51, 127), (51, 130), (37, 131)], cream)
+    poly([(61, 127), (67, 125), (78, 126), (81, 130), (65, 131)], cream)
+    for x, y in ((43, 118), (65, 118)):
+        line([(x-3, y), (x-3, y+6), (x-5, y+8)], "#ddd1ba", 2)
+        line([(x+4, y), (x+5, y+7)], silver, 2)
+        for offset in (1, 3, 5):
+            line([(x-1, y+offset), (x+3, y+offset+1)], "#a0a9c9")
+    # High-waisted cargo trousers, ivory stripe and stitched pockets.
+    poly([(40, 63), (66, 62), (72, 70), (73, 88), (68, 103),
+          (71, 116), (65, 120), (59, 116), (57, 104), (57, 87),
+          (53, 96), (50, 105), (53, 116), (48, 121), (40, 117),
+          (39, 105), (41, 94), (37, 79)], denim)
+    poly([(58, 72), (65, 71), (70, 78), (70, 90), (65, 103),
+          (68, 114), (64, 116), (60, 111), (59, 99)], "#282b3a", None)
+    poly([(43, 74), (50, 75), (54, 84), (47, 98), (45, 108),
+          (48, 117), (44, 116), (41, 105), (44, 92)], fold, None)
+    line([(44, 91), (44, 96), (41, 104), (42, 111)], "#c3b4a6", 2)
+    poly([(38, 76), (48, 75), (49, 89), (45, 93), (37, 91)], "#252936")
+    poly([(37, 76), (48, 75), (49, 79), (38, 82)], fold)
+    d.rectangle((39, 82, 41, 90), fill="#606c93")
+    d.point((44, 79), fill=cream)
+    poly([(68, 81), (73, 81), (74, 92), (69, 94)], "#32394e")
+    d.rectangle((69, 84, 71, 86), fill=blue)
+    line([(44, 114), (50, 116)], "#72788c")
+    line([(62, 111), (67, 115)], "#606987")
+    # Fitted cream top, cropped jacket and blue lining.
+    poly([(41, 35), (47, 30), (64, 30), (70, 35), (71, 53),
+          (66, 61), (67, 68), (41, 68), (43, 61), (39, 51)], navy)
+    poly([(51, 32), (59, 32), (62, 36), (65, 46), (65, 61),
+          (59, 64), (46, 63), (48, 55), (47, 46)], cream)
+    line([(49, 53), (63, 53)], "#b5a89b")
+    line([(48, 60), (63, 59)], "#c2b6a5")
+    poly([(39, 39), (48, 34), (51, 39), (47, 47), (46, 59),
+          (40, 61), (38, 52)], "#30303b")
+    poly([(64, 34), (69, 35), (73, 43), (69, 55), (68, 62),
+          (64, 59), (65, 47)], "#333647")
+    line([(68, 41), (69, 47), (66, 58)], "#65769f", 2)
+    line([(42, 39), (46, 38), (46, 43), (42, 44)], "#777b92")
+    d.rectangle((44, 40, 46, 41), fill=cream)
+    d.rectangle((43, 44, 46, 45), fill=cream)
+    line([(41, 65), (65, 65)], ink, 3)
+    d.rectangle((52, 64, 57, 66), outline=silver)
+    line([(51, 38), (56, 43), (61, 39)], "#847b76")
+    d.ellipse((55, 42, 58, 45), outline="#615d65", fill="#c7c0ac")
+
+    # Hands move from fixed shoulders. Long sleeves end in folded ivory cuffs.
+    hands = {0: ((56, 66), (62, 68)), 1: ((55, 65), (62, 67)),
+             2: ((56, 66), (62, 68)), 3: ((52, 65), (83, 31)),
+             4: ((47, 60), (68, 59)), 5: ((51, 67), (71, 64)),
+             6: ((46, 63), (69, 62)), 7: ((47, 63), (68, 61)),
+             8: ((32, 39), (82, 39)), 9: ((52, 64), (59, 65)),
+             10: ((47, 62), (73, 55)), 11: ((46, 63), (70, 60))}
+    for side, (sx, sy), hand in zip((-1, 1), ((42, 40), (68, 40)), hands[pose]):
+        x, y = hand
+        elbow = ((sx+x)//2 + side*5, 52 if y > 52 else 47)
+        cuff = (round(elbow[0]*.64+x*.36), round(elbow[1]*.64+y*.36))
+        d.ellipse((sx-5, sy-4, sx+5, sy+5), fill=navy, outline=ink)
+        line([(sx, sy), elbow, cuff], ink, 9)
+        line([(sx, sy), elbow, cuff], navy, 7)
+        line([(sx+side*2, sy-1), (elbow[0]+side*2, elbow[1])], blue)
+        if side < 0:
+            poly([(39, 42), (42, 45), (39, 48), (36, 45)], navy, silver)
+        line([cuff, (x,y)], ink, 6)
+        line([cuff, (x,y)], shade, 4)
+        line([cuff, (x-1,y-1)], skin, 2)
+        d.ellipse((cuff[0]-3,cuff[1]-2,cuff[0]+3,cuff[1]+2), fill=cream, outline=silver)
+        if side < 0:
+            d.ellipse((x-4,y-5,x+2,y+1), fill=navy, outline=ink)
+            d.point((x-1,y-2), fill=silver)
+        d.ellipse((x-2,y-2,x+2,y+3), fill=skin, outline=shade)
+        d.point((x-1,y), fill=highlight)
+    if pose in (4, 6, 11):
+        poly([(47, 56), (55, 57), (58, 59), (62, 57), (70, 55),
+              (69, 64), (58, 68), (48, 65)], "#d9ba85")
+        line([(58, 59), (58, 66)], "#8b7057")
+        line([(49, 60), (55, 62)], "#927557")
+        line([(61, 61), (67, 59)], "#927557")
+    if pose == 7:
+        d.rounded_rectangle((44, 60, 71, 69), radius=2, fill="#263b46", outline=silver)
+        for x in range(48,69,4):
+            d.rectangle((x, 63, x+1, 66), fill="#86d4b9")
+
+    # Black, shoulder-length hair with indigo strands and a swept fringe.
+    def face(points, fill, outline=ink):
+        poly([(x, y+bob) for x, y in points], fill, outline)
+
+    face([(42, 15), (47, 11), (59, 9), (68, 12), (73, 18), (73, 26),
+          (69, 30), (73, 36), (70, 42), (62, 39), (57, 35), (49, 40),
+          (42, 38), (38, 32), (41, 27), (38, 22)], navy)
+    face([(53, 29), (62, 29), (61, 35), (58, 38), (52, 34)], shade)
+    face([(49, 17), (56, 13), (64, 14), (69, 20), (68, 27),
+          (65, 33), (60, 35), (53, 32), (49, 28), (46, 23)], skin)
+    face([(52, 19), (58, 16), (64, 16), (67, 22), (65, 29),
+          (61, 32), (55, 30), (52, 27)], highlight, None)
+    face([(42, 17), (47, 12), (57, 9), (64, 11), (62, 14), (57, 16),
+          (54, 22), (49, 26), (46, 31), (44, 38), (41, 34), (43, 27)], "#33323d")
+    face([(60, 11), (67, 12), (72, 17), (71, 26), (69, 25),
+          (67, 19), (63, 16)], "#3e3e4c")
+    for strand, color in (
+        ([(44, 18), (49, 13), (57, 11)], "#737080"),
+        ([(46, 23), (51, 18), (58, 13)], "#5c5c70"),
+        ([(43, 27), (41, 33), (45, 37)], "#636b9a"),
+        ([(47, 26), (44, 31), (46, 35)], "#474e7a"),
+        ([(69, 26), (68, 31), (71, 37)], "#6470a0"),
+        ([(67, 31), (66, 36), (68, 39)], "#4c577e"),
+        ([(65, 13), (69, 16), (70, 21)], "#777182"),
+    ):
+        line([(x,y+bob) for x,y in strand],color)
+    for x, y in ((54, 24), (63, 22)):
+        line([(x, y-2+bob), (x+3, y-2+bob)], "#52404c")
         if closed:
-            line([(x,48+bob),(x+2,49+bob),(x+5,48+bob)],edge)
+            line([(x,y+bob),(x+3,y+1+bob)], ink)
         else:
-            d.rectangle((x,47+bob,x+5,50+bob),fill="#fbefd7")
-            d.rectangle((x+2,47+bob,x+4,51+bob),fill="#213c39")
-            d.point((x+2,47+bob),fill="#eafef1")
-    d.point((58,54+bob),fill=dark)
+            d.rectangle((x,y+bob,x+3,y+1+bob), fill="#fff0df")
+            d.rectangle((x+1,y+bob,x+2,y+1+bob), fill="#282d46")
+    d.point((61,27+bob), fill=shade)
     if not closed:
-        line([(54,59+bob),(57,60+bob),(60,60+bob),(63,58+bob)],"#923f3a")
-    d.line((42,53+bob,45,53+bob),fill="#db8a70")
-    d.line((69,53+bob,72,53+bob),fill="#db8a70")
+        line([(58,30+bob),(60,31+bob),(63,29+bob)], "#9a5e59")
     return image
 
 

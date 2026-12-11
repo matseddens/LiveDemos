@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.1.1 · 11 de diciembre de 2026
+
+- Las doce poses de Gippy se redibujaron a partir de las referencias de Matías.
+
 ## 0.1.0 · 11 de diciembre de 2026
 
 - Biblioteca con Aqua Stellata, ficha y descargas.

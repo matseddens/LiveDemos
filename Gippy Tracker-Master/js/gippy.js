@@ -13,7 +13,7 @@ const STATES = {
 
 export function setupGippy(canvas, line, transport, reducedMotion) {
   const image = new Image();
-  image.src = new URL('../assets/gippy.png', import.meta.url);
+  image.src = new URL('../assets/gippy.png?v=2', import.meta.url);
   const ctx = canvas.getContext('2d');
   let state = 'WELCOME';
   let episodeUntil = performance.now() + 2400;
