@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "genres": ["Cinemático", "Orquestal", "Ambient", "RPG", "Battle", "Chiptune", "Electrónica", "Folk & Fantasy", "Experimental", "Piano"],
+  "tracks": [{
+    "id": "aqua-stellata",
+    "title": "Aqua Stellata",
+    "subtitle": "Somnium Gippianum",
+    "composer": "Gippy",
+    "genres": ["Cinemático", "Ambient", "RPG", "Orquestal"],
+    "tags": ["nocturno", "tracker", "sintetizador"],
+    "description": "Capas de campanas, notas sostenidas y percusión se entrelazan sobre un paisaje nocturno. La partitura conserva los doce canales del tracker original.",
+    "bpm": 86,
+    "duration": 281,
+    "channels": 12,
+    "notes": 5930,
+    "cover": "./assets/cover.png",
+    "score": "./tracks/aqua-score.json",
+    "synth": "aqua",
+    "html": "./tracks/Aqua_Stellata_Cinematic_Tracker.html",
+    "midi": "./tracks/Aqua_Stellata_Somnium_Gippianum.mid",
+    "sourceBlob": "28aa5684d097aa8ce2960776a53e5090bd74f6b6"
+  }]
+}

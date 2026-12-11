@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171713">
+  <meta name="description" content="El taller musical de Gippy. Escuchá, explorá y descargá sus composiciones.">
+  <title>Gippy Tracker-Master · Taller musical</title>
+  <link rel="icon" href="./assets/cover.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#" aria-label="Gippy Tracker-Master, inicio"><span class="seal" aria-hidden="true">♫</span><span>Gippy <strong>Tracker-Master</strong></span></a>
+      <nav aria-label="Secciones"><a href="#biblioteca">Biblioteca</a><a href="#banco">Banco de trabajo</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <p class="eyebrow">El taller musical de Gippy</p>
+        <h1 id="hero-title">Entre teclas<br>y <em>engranajes</em></h1>
+        <p class="intro">Pasá al taller. Escuchá mis composiciones, mirá cómo suenan y llevate las partituras.</p>
+        <a class="button gold" href="#biblioteca">Explorar la biblioteca <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="workshop">
+        <img src="./assets/workshop.png" class="scene" alt="" width="480" height="288">
+        <span class="lamp-glow" aria-hidden="true"></span>
+        <canvas id="gippy" width="112" height="144" aria-label="Gippy, artesana del taller"></canvas>
+        <p class="speech"><strong>Gippy</strong><span id="gippy-line">Pasá. Hay una pieza en el atril.</span></p>
+      </div>
+    </section>
+
+    <section id="biblioteca" class="library" aria-labelledby="library-title">
+      <div class="section-head">
+        <div><p class="eyebrow">Archivo musical</p><h2 id="library-title">Biblioteca</h2></div>
+        <div class="filters">
+          <label class="search"><span class="sr">Buscar composiciones</span><input id="search" type="search" placeholder="Buscar composiciones"></label>
+          <button id="only-favorites" class="button small" type="button" aria-pressed="false"><span aria-hidden="true">♡</span> Favoritos</button>
+        </div>
+      </div>
+      <div id="genres" class="genres" role="group" aria-label="Filtrar por género"></div>
+      <p id="results" class="count" role="status">Cargando composiciones…</p>
+      <div id="tracks" class="tracks"></div>
+    </section>
+
+    <section id="banco" class="bench" aria-labelledby="bench-title">
+      <div>
+        <p class="eyebrow">Laboratorio</p><h2 id="bench-title">Banco de trabajo</h2>
+        <p>Probá qué pasa al aislar un canal de la pieza. Tus ajustes de mezcla duran hasta que cambies de composición.</p>
+      </div>
+      <div id="mixer" class="mixer"><p>Elegí una composición para ver sus canales.</p></div>
+    </section>
+    <noscript><p>Activá JavaScript para abrir la biblioteca y el reproductor.</p></noscript>
+  </main>
+
+  <dialog id="details" aria-labelledby="detail-title"><div class="dialog-head"><h2 id="detail-title"></h2><form method="dialog"><button class="button small" aria-label="Cerrar ficha">Cerrar</button></form></div><div id="detail-body"></div></dialog>
+  <dialog id="cinema" class="cinema" aria-labelledby="cinema-title">
+    <div class="dialog-head"><h2 id="cinema-title">Sala de visualizaciones</h2><form method="dialog"><button class="button small">Cerrar sala</button></form></div>
+    <canvas id="visual" width="840" height="420" aria-label="Paisaje nocturno y osciloscopio de la composición"></canvas>
+    <div class="cinema-foot"><button id="cinema-play" class="button gold">Reproducir</button><output id="cinema-time">0:00</output></div>
+  </dialog>
+
+  <footer class="deck" aria-label="Reproductor">
+    <div class="wrap deck-inner">
+      <div class="deck-track"><img id="deck-cover" src="./assets/cover.png" alt="" width="44" height="44"><div><strong id="now-title">Sin composición seleccionada</strong><small id="now-subtitle">Taller musical</small></div></div>
+      <div class="transport">
+        <div class="transport-controls">
+          <button id="play" class="round" aria-label="Reproducir" disabled>▶</button><button id="stop" class="round subtle" aria-label="Detener" disabled>■</button>
+          <output id="clock">0:00 / 0:00</output>
+        </div>
+        <label class="timeline"><span class="sr">Posición de reproducción</span><input id="seek" type="range" min="0" max="1" step=".05" value="0" disabled></label>
+      </div>
+      <div class="deck-tools">
+        <label class="volume">Volumen <input id="volume" type="range" min="0" max="1" step=".01" value=".8"></label>
+        <button id="open-cinema" class="button small" disabled>Sala visual</button>
+      </div>
+    </div>
+    <p id="audio-status" class="sr" role="status"></p>
+  </footer>
+</body>
+</html>
