@@ -1,5 +1,5 @@
 import {Transport} from './audio.js';
-import {setupGippy} from './gippy.js';
+import {setupGippy} from './gippy.js?v=2';
 import {setupCinema} from './cinema.js';
 
 const $ = id => document.getElementById(id);
