@@ -10,3 +10,4 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   main { display: flex; flex-direction: column; }
   #bankPanel, #gridWrap { margin-bottom: 18px; }
 }
+ .topbar select option,.topbar select optgroup{background:var(--panel);color:var(--ink)}
