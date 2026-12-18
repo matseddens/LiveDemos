@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "width": 3,
+  "height": 3,
+  "mode": "classic",
+  "title": "BAT ORE WED",
+  "seed": "EXAMPLE-3X3",
+  "cells": [
+    ["B", "A", "T"],
+    ["O", "R", "E"],
+    ["W", "E", "D"]
+  ],
+  "bank": [],
+  "clues": {
+    "A0-0": "Flying mammal",
+    "A1-0": "Mineral source",
+    "A2-0": "Past tense of wear",
+    "D0-0": "A flying weapon",
+    "D0-1": "To exist",
+    "D0-2": "Turkish title"
+  },
+  "preferences": {
+    "language": "en",
+    "style": {
+      "cell": 42,
+      "blocked": "#263238",
+      "text": "#17202a"
+    }
+  }
+}
