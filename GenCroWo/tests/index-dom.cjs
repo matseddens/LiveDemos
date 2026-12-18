@@ -101,4 +101,21 @@ assert.strictEqual(JSON.parse(json).version, 1);
 elements.get('fileInput').onchange({ target: { files: [{ name: 'project.json', text: json }] } });
 assert.strictEqual(studio.getProject().version, 1);
 
+// UI generation contract: failed null-cell output preserves the current grid;
+// partial output reports omissions, while a clean result clears diagnostics.
+const originalGenerator = context.CrosswordGenerator.generate;
+const beforeCells = studio.getProject().cells;
+context.CrosswordGenerator.generate = () => ({ ok: false, cells: null, counts: { placed: 0, omitted: 1 }, omitted: [{ answer: 'X', reason: 'no fit' }], diagnostics: [{ code: 'E-TEST', message: 'stub failure' }] });
+elements.get('generateBtn').click();
+assert.strictEqual(studio.getProject().cells, beforeCells);
+assert(elements.get('diagnostics').textContent.includes('E-TEST') && elements.get('diagnostics').textContent.includes('X: no fit'));
+context.CrosswordGenerator.generate = () => ({ ok: true, cells: beforeCells, clues: {}, counts: { placed: 1, omitted: 1 }, omitted: [{ answer: 'Y', reason: 'blocked' }], diagnostics: [] });
+elements.get('generateBtn').click();
+assert.strictEqual(elements.get('status').className, 'warn');
+assert(elements.get('diagnostics').textContent.includes('Y: blocked'));
+context.CrosswordGenerator.generate = () => ({ ok: true, cells: beforeCells, clues: {}, counts: { placed: 1, omitted: 0 }, omitted: [], diagnostics: [] });
+elements.get('generateBtn').click();
+assert.strictEqual(elements.get('diagnostics').textContent, '');
+context.CrosswordGenerator.generate = originalGenerator;
+
 console.log('ok: scripts', scripts.length, '| bank rows', studio.getProject().bank.length, '| JSON round-trip');
