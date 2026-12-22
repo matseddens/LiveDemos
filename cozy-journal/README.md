@@ -1,13 +1,16 @@
-# Cozy Journal — CJ-UI-02
+# Cozy Journal — demo v0.3
 
-Primera mesa de edición experimental, 2D, sin dependencias ni servidor. Abrir `index.html` en un navegador de escritorio. En móvil se muestra una sola página por vez.
+[Abrir la demo](https://matseddens.github.io/LiveDemos/cozy-journal/?v=0.3). HTML autónomo 2D; no cuentas ni servidor de diarios.
 
-- Dos páginas independientes, una con ejemplo ficticio y otra vacía.
-- Capas editables de texto, ornamentos, papel y fotos. Arrastrar, rotar, escalar, ocultar, reordenar y deshacer.
-- Importar PNG/JPEG/WebP o pegar una imagen. El original se conserva, sin recodificar alpha.
-- Exporta la página activa a PNG sin mesa, marco ni guías.
-- El fondo de mesa es una ilustración generada para el proyecto, optimizada WebP e incluida en el HTML; no contiene páginas ni controles.
+## Flujo
+- Biblioteca ilustrada: crear estantes temáticos y cuadernos, elegir color de tapa, buscar y navegar filas de seis libros sin cap artificial.
+- Abrir cuaderno: texto inline, páginas adicionales, papel, capas movibles, escala, rotación, orden, undo, importar o pegar PNG y exportar página sin ambiente.
+- Regresar a biblioteca: guardado automático local en IndexedDB por origen, confirmación al completar transacción. Copia JSON descargable; no hay restauración automatizada aún. Los datos no se suben a GitHub. No usar incógnito y no borrar datos del sitio si se desea conservar la biblioteca; conservar copia propia.
+- Dos fondos ilustrados que son recursos de interfaz, no el documento.
 
-**Validación:** pruebas Node del modelo y de DOM/Canvas simulados pasaron; sintaxis JavaScript y archivo autónomo comprobados. Chrome real en [GitHub Pages](https://matseddens.github.io/LiveDemos/cozy-journal/) verificó navegación, cambio de papel, alta de capa, undo, clipboard PNG con alpha 0/128/255 y descarga de PNG 420×560; los píxeles exportados confirman alpha sobre cuadrícula. Pendiente responsive móvil y arrastre/giro real. No declarar listo para producción.
+## QA
+Node: pruebas del modelo, biblioteca (13 cuadernos y filas 6/6/1), DOM/Canvas simulado y regresión texto/páginas: PASS. 
+Chrome escritorio real: crear estante y cuaderno terracota, añadir página 3 con texto y PNG alpha sobre cuadrícula, volver a biblioteca, recargar y reabrir, buscar; comprobar copia JSON. Resultado: 4 estantes, 7 cuadernos, página 3, texto y papel recuperados, PNG RGBA igual por píxel a fixture, jardín no alterado. 
+Versión de código: 7e343dc7fda1aadfb7374fe5ccf7b485421f57ed. Pages deployment exitoso.
 
-Demo temporal: no persiste al cerrar; sin almacenamiento, cortes avanzados, sincronización, cuentas ni publicación de diarios. Utilizar material de prueba.
+Pendiente: restauración, renombrar/mover/editar tapas existentes, herramientas de corte y reglas, test móvil, pruebas de cuota y concurrencia, optimización de recursos, sincronización, cuentas y publicación. **Prototipo usable, no producto final**.
