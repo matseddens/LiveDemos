@@ -8,7 +8,7 @@
 .shelf-organize{margin:12px 0;padding:16px;background:#f7ead4;color:#392c23;border:1px solid #bd9266;border-radius:11px;box-shadow:0 4px 10px #21170e35}.shelf-organize h3{margin:0 0 8px;font:600 1.2rem Georgia,serif}.shelf-organize form,.shelf-organize-actions{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:8px 0}.shelf-organize label{display:grid;gap:4px;min-width:0;max-width:100%}.shelf-organize input,.shelf-organize select{max-width:100%;box-sizing:border-box}.shelf-organize p{margin:8px 0}.shelf-organize .shelf-delete{color:#792d20;border-color:#b56657}.shelf-heading{flex-wrap:wrap}.shelf-heading .shelf-manage{white-space:nowrap}
 
 .stationery-drawer{margin:6px 0;padding:8px;background:#faedd5;border:1px solid #bf9568;border-radius:9px;color:#534034}.stationery-drawer p{margin:0 0 7px;font-size:11px}.stationery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.stationery-grid button{display:grid;gap:2px;place-items:center;white-space:normal;font-size:10px;line-height:1.1;padding:5px 2px;min-height:44px;min-width:0}.stationery-grid .swatch{font-size:18px;line-height:1.05}.layer button[aria-pressed=true]{outline:2px solid #55764d;outline-offset:-2px;font-weight:700}
-</style></head><body><header><div class="brand">✦ Cozy Journal</div><small>Biblioteca · v0.5</small><div class="right"><span id="saveState" class="save-badge">Abriendo biblioteca…</span><button id="backLibrary" hidden>▦ Mi biblioteca</button><button id="undo" hidden>↶ Deshacer</button><button id="export" hidden>↓ Exportar página</button></div></header>
+</style></head><body><header><div class="brand">✦ Cozy Journal</div><small>Biblioteca · v0.6</small><div class="right"><span id="saveState" class="save-badge">Abriendo biblioteca…</span><button id="backLibrary" hidden>▦ Mi biblioteca</button><button id="undo" hidden>↶ Deshacer</button><button id="export" hidden>↓ Exportar página</button></div></header>
 <main id="libraryView" class="lib"><div class="lib-inner"><header class="library-hero"><div style="width:100%"><div class="subtitle">Tu rincón personal · sin conexión al servidor de diarios</div><h1>Mi biblioteca</h1><p>Un refugio para las cosas que te gustan.</p><p id="libraryTotal"></p></div></header>
 <div id="libraryLoading" class="loading">Abriendo tu biblioteca…</div>
 <div class="library-controls" id="libraryControls" hidden><input id="bookSearch" type="search" aria-label="Buscar cuadernos" placeholder="Buscar cuadernos o estantes…"><button id="newShelf" class="primary">＋ Estante</button><button id="newBook" class="primary">＋ Cuaderno</button><button id="backup">↓ Copia JSON</button><span id="libSaveState" class="save-badge"></span></div>
@@ -50,10 +50,36 @@ function moveShelf(lib,sid,delta){const i=shelfIndex(lib,sid);if(delta!==1&&delt
 function removeShelf(lib,sid,targetId){const i=shelfIndex(lib,sid),src=lib.shelves[i];if(src.books.length){const target=lib.shelves.find(s=>s.id===targetId&&s!==src);if(!target)throw Error('Elegí otro estante para conservar los cuadernos.');target.books=target.books.concat(src.books)}lib.shelves.splice(i,1)}
 function addBook(lib,sid,title,color='olive'){const s=lib.shelves.find(x=>x.id===sid);title=clean(title);if(!s||!title)throw Error('Elegí estante y título.');let b={id:id(),title,color:colors.includes(color)?color:'olive',doc:{version:1,pages:[{paper:'ivory',layers:[]},{paper:'dots',layers:[]}]}};s.books.push(b);return b}
 function makeLibrary(sample){const a={version:1,shelves:[]};let s=addShelf(a,'Jardín y naturaleza');let b=addBook(a,s.id,'Mi cuaderno de jardín','olive');b.doc=clone(sample);addBook(a,s.id,'Semillas y estaciones','gold');s=addShelf(a,'Viajes y recuerdos');addBook(a,s.id,'Postales del camino','navy');addBook(a,s.id,'Pequeñas escapadas','russet');s=addShelf(a,'Ideas y proyectos');addBook(a,s.id,'Mi taller de ideas','plum');addBook(a,s.id,'Cosas por hacer','sage');return a}
+// Only the demo starter is bundled; browser-local notebooks are never copied here.
+function ensureGippetaShelf(lib){
+  if(lib.gippetaShelfInstalled===true)return false;
+  const name='Estante de Gippeta', key=s=>s.trim().toLowerCase();
+  let shelf=lib.shelves.find(s=>key(s.name)===key(name));
+  if(!shelf){
+    shelf=addShelf(lib,name);
+    const b=addBook(lib,shelf.id,'Diario de Gippeta','russet');
+    const motif=(id,type,x,y,w,h,extra)=>({id,type,x,y,w,h,scale:1,angle:0,opacity:1,visible:true,...extra});
+    b.doc.pages[0].layers=[
+      motif('gippeta-leaf','leaf',74,137,84,124,{name:'Rama de olivo',color:'#596e40',tint:'#96a76c',angle:-19}),
+      motif('gippeta-tape','tape',305,121,106,24,{name:'Cinta de papel',angle:15}),
+      motif('gippeta-cat','emoji',210,193,98,90,{name:'Michi',glyph:'🐈'}),
+      motif('gippeta-title','text',210,286,348,60,{name:'Título',text:'Diario de Gippeta',size:34,color:'#4d382c'}),
+      motif('gippeta-subtitle','text',210,358,332,60,{name:'Subtítulo',text:'Entre teclas, píxeles\ny huellitas',size:21,italic:true,color:'#675847'}),
+      motif('gippeta-heart','sticker',167,440,51,51,{name:'Corazón',glyph:'♥',color:'#8b4240',tint:'#f2c3c0'}),
+      motif('gippeta-note','sticker',252,440,51,51,{name:'Nota musical',glyph:'♫',color:'#375773',tint:'#c2d6e7'})
+    ];
+    b.doc.pages[1].layers=[
+      motif('gippeta-demo-caption','text',210,187,328,50,{name:'Etiqueta',text:'Cuaderno de muestra',size:26,color:'#4d382c'}),
+      motif('gippeta-demo-copy','text',210,282,328,120,{name:'Nota de muestra',text:'Un lugar para una idea,\nun garabato y algo que\nvalga la pena recordar.',size:22,color:'#675847'})
+    ];
+  }
+  lib.gippetaShelfInstalled=true;
+  return true;
+}
 function booksPage(s,index,q){const term=clean(q).toLowerCase();const list=s.books.filter(b=>!term||b.title.toLowerCase().includes(term)||s.name.toLowerCase().includes(term));const count=Math.max(1,Math.ceil(list.length/6));index=Math.max(0,Math.min(count-1,index|0));return {books:list.slice(index*6,index*6+6),index,count,total:list.length}}
 function findBook(lib,bid){for(let shelf of lib.shelves){let book=shelf.books.find(b=>b.id===bid);if(book)return {shelf,book}}return null}
 function validate(a){if(!a||a.version!==1||!Array.isArray(a.shelves))return false;const ids=new Set();const unique=x=>typeof x==='string'&&x&&!ids.has(x)&&(ids.add(x),true);return a.shelves.every(s=>s&&unique(s.id)&&typeof s.name==='string'&&Array.isArray(s.books)&&s.books.every(b=>b&&unique(b.id)&&typeof b.title==='string'&&colors.includes(b.color)&&b.doc?.version===1&&Array.isArray(b.doc.pages)&&b.doc.pages.length>0&&b.doc.pages.every(p=>p&&typeof p.paper==='string'&&Array.isArray(p.layers)&&p.layers.every(l=>l&&typeof l.id==='string'))))}
-return {colors,clone,addShelf,renameShelf,moveShelf,removeShelf,addBook,makeLibrary,booksPage,findBook,validate};
+return {colors,clone,addShelf,renameShelf,moveShelf,removeShelf,addBook,makeLibrary,ensureGippetaShelf,booksPage,findBook,validate};
 })();if(typeof module!=='undefined')module.exports=CJB;
 </script><script>const CJStore=(()=>{
 let db=null;
@@ -142,6 +168,6 @@ $('#newShelf').onclick=showShelfForm;$('#newBook').onclick=()=>showBookForm();$(
 $('#shelfForm').onsubmit=e=>{e.preventDefault();try{let s=CJB.addShelf(library,$('#shelfName').value);$('#shelfName').value='';hideForms();$('#bookSearch').value='';renderLibrary();requestSave();showBookForm(s.id)}catch(err){$('#libraryError').textContent=err.message}};
 $('#bookForm').onsubmit=e=>{e.preventDefault();try{let sid=$('#bookShelf').value,b=CJB.addBook(library,sid,$('#bookTitle').value,$('#bookColor').value);$('#bookTitle').value='';hideForms();$('#bookSearch').value='';let s=library.shelves.find(s=>s.id===sid);shelfPages.set(sid,Math.floor((s.books.length-1)/6));renderLibrary();requestSave();openBook(b.id)}catch(err){$('#libraryError').textContent=err.message}};
 window.addEventListener('beforeunload',e=>{if(dirty||writing){e.preventDefault();e.returnValue=''}});window.addEventListener('pagehide',()=>{if(dirty&&storeOK&&!writeBlocked)flushSave()});
-async function initLibrary(sample){try{await CJStore.open();storeOK=true;let saved=await CJStore.read();if(saved){if(!CJB.validate(saved.library))throw Error('La copia local no es compatible; no la sobrescribí.');library=saved.library;revision=saved.revision;saveStatus('✓ Biblioteca recuperada')}else library=CJB.makeLibrary(sample)}catch(e){storeOK=false;library=CJB.makeLibrary(sample);saveStatus('Modo temporal: '+(e?.message||'guardado no disponible'),true)}loaded=true;$('#libraryLoading').hidden=true;$('#libraryControls').hidden=false;$('#shelves').hidden=false;returnLibrary();if(storeOK&&revision===0)requestSave()}
+async function initLibrary(sample){try{await CJStore.open();storeOK=true;let saved=await CJStore.read();if(saved){if(!CJB.validate(saved.library))throw Error('La copia local no es compatible; no la sobrescribí.');library=saved.library;revision=saved.revision;saveStatus('✓ Biblioteca recuperada')}else library=CJB.makeLibrary(sample)}catch(e){storeOK=false;library=CJB.makeLibrary(sample);saveStatus('Modo temporal: '+(e?.message||'guardado no disponible'),true)}const starterChanged=CJB.ensureGippetaShelf(library);loaded=true;$('#libraryLoading').hidden=true;$('#libraryControls').hidden=false;$('#shelves').hidden=false;returnLibrary();if(storeOK&&(revision===0||starterChanged))requestSave()}
 
 initLibrary(sampleDoc);</script></body></html>
