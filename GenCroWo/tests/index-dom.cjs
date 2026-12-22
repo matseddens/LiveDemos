@@ -91,6 +91,15 @@ elements.get('mode').value = 'free';
 elements.get('fileInput').onchange({ target: { files: [{ name: 'banco.csv', text: 'SOL;Astro\nLUNA;Satélite' }] } });
 assert(project.bank.some(r => r.answer === 'SOL') && project.bank.some(r => r.answer === 'LUNA'));
 
+// Styling controls must update the project and survive JSON reload.
+elements.get('styleBorderWidth').value='6';
+elements.get('styleFont').value='Times New Roman';
+elements.get('styleFontSize').value='25';
+elements.get('styleBorderWidth').onchange();
+assert.strictEqual(studio.getProject().preferences.style.borderWidth,6);
+assert.strictEqual(studio.getProject().preferences.style.fontFamily,'Times New Roman');
+assert.strictEqual(studio.getProject().preferences.style.fontSize,25);
+
 // JSON save/load path: capture the generated Blob and feed its JSON back in.
 const originalCreate = context.URL.createObjectURL;
 context.URL.createObjectURL = blob => { downloads.push(blob); return originalCreate(blob); };
@@ -100,6 +109,10 @@ const json = downloads[0].parts.join('');
 assert.strictEqual(JSON.parse(json).version, 1);
 elements.get('fileInput').onchange({ target: { files: [{ name: 'project.json', text: json }] } });
 assert.strictEqual(studio.getProject().version, 1);
+assert.strictEqual(studio.getProject().preferences.style.borderWidth,6);
+assert.strictEqual(elements.get('styleBorderWidth').value,6);
+assert.strictEqual(elements.get('styleFont').value,'Times New Roman');
+assert.strictEqual(elements.get('styleFontSize').value,25);
 
 // UI generation contract: failed null-cell output preserves the current grid;
 // partial output reports omissions, while a clean result clears diagnostics.
@@ -119,3 +132,4 @@ assert.strictEqual(elements.get('diagnostics').textContent, '');
 context.CrosswordGenerator.generate = originalGenerator;
 
 console.log('ok: scripts', scripts.length, '| bank rows', studio.getProject().bank.length, '| JSON round-trip');
+

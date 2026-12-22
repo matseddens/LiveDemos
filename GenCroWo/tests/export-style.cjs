@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm'), path=require('node:path');
+const ctx={Blob};ctx.window=ctx;
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../export.js'),'utf8'),ctx);
+const {svg,pdf}=ctx.CrosswordExport;
+const p={title:'Prueba Ñ',width:3,height:3,mode:'free',cells:[['S','O','L'],[null,'S',null],[null,'O',null]],clues:{'A0-0':'Astro & luz','D0-1':'Mamífero (peludo)'},preferences:{style:{borderWidth:5,border:'#123456',fontFamily:'Times New Roman',fontSize:25,background:'#fafafa'}}};
+(async()=>{
+  const a=svg(p,{type:'activity',language:'es'}), s=svg(p,{type:'solution'});
+  assert(a.includes('Horizontales')&&a.includes('Verticales'));
+  assert(a.indexOf('1. Astro &amp; luz')<a.indexOf('Verticales'));
+  assert(a.indexOf('2. Mamífero (peludo)')>a.indexOf('Verticales'));
+  assert(a.includes('stroke-width="5"')&&a.includes('stroke="#123456"'));
+  assert(a.includes('fill="#fafafa"')&&s.includes('font-family="Times New Roman" font-size="25"'));
+  assert(!a.includes('>S</text>')&&s.includes('>S</text>'));
+  assert(svg(p,{language:'en'}).includes('Across')&&svg(p,{language:'en'}).includes('Down'));
+  assert(!svg(p,{clues:false}).includes('Horizontales'));
+  const data=await pdf(p,{type:'both'}).text();
+  assert(data.includes('/Count 2')&&data.includes('/Times-Roman')&&data.includes('/Times-Bold'));
+  assert.equal((data.match(/\(Horizontales\)/g)||[]).length,2);
+  assert.equal((data.match(/\(Verticales\)/g)||[]).length,2);
+  assert(data.includes('Mam\\355fero \\(peludo\\)'));
+  assert.equal((data.match(/\(S\) Tj/g)||[]).length,2); // solution only
+  assert(data.includes(' re S '));
+  const sx=Number(data.match(/startxref\n(\d+)/)[1]);assert.equal(data.slice(sx,sx+4),'xref');
+  p.preferences.style.borderWidth=0;p.preferences.style.fontFamily='Courier New';
+  assert(svg(p,{}).includes('stroke-width="0"'));
+  const noBorder=await pdf(p,{}).text();assert(!noBorder.includes(' re S '));assert(noBorder.includes('/Courier'));
+  p.clues['A0-0']='Palabra '.repeat(900);
+  assert(Number((await pdf(p,{type:'activity'}).text()).match(/\/Count (\d+)/)[1])>1);
+  console.log('Export style: headings, direction, font, size, zero border, accents, pagination and PDF offsets OK.');
+})().catch(e=>{console.error(e);process.exitCode=1});

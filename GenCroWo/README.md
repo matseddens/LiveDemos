@@ -19,10 +19,11 @@ Las respuestas se normalizan a NFC, mayúsculas y espacios normalizados; se cons
 
 ## Proyectos y exportación
 
-El esquema es v1. El modo clásico valida sobre dimensiones, patrones de bloque/celda y un banco compatible antes de usarse como actividad. El PDF `both` genera dos páginas en orden: actividad sin respuestas y solución con respuestas. El PNG incluye `pHYs` con la resolución solicitada; 300 DPI fue comprobado con canvas mock (11811 × 11811 píxeles por metro, unidad 1).
+El esquema es v1. El modo clásico valida sobre dimensiones, patrones de bloque/celda y un banco compatible antes de usarse como actividad. El PDF combinado exporta primero la actividad sin respuestas y después la solución con respuestas; las pistas extensas pueden ocupar páginas adicionales. El PNG incluye `pHYs` con la resolución solicitada; 300 DPI fue comprobado con canvas mock (11811 × 11811 píxeles por metro, unidad 1).
 
-Los estilos usan colores, tamaños y fuentes instaladas en el sistema; no se descargan fuentes. El PDF usa Helvetica como fuente incorporada básica.
+En **Estilo** se puede elegir el color de fondo de las celdas, el color y grosor del borde (0–20 px; 0 lo oculta), el tamaño de las letras y la tipografía: Arial, Times New Roman o Courier New. La grilla refleja los cambios y el JSON guarda los ajustes. SVG, PNG y PDF respetan estos ajustes. El fondo fuera de las celdas queda transparente en SVG y PNG. Los PDF usan las fuentes estándar equivalentes Helvetica, Times-Roman y Courier, respectivamente, sin descargar fuentes. Las pistas se exportan agrupadas por Horizontales y Verticales (Across y Down en inglés); las pistas largas se dividen en líneas.
 
 Hay etiquetas en español e inglés para los controles disponibles, pero la cobertura bilingüe completa de todos los elementos aún no está garantizada.
 
-No se ha verificado visualmente el navegador en este entorno; las comprobaciones realizadas son funcionales mediante Node y mocks.
+Pruebas de regresión: `node tests/index-dom.cjs`, `node tests/smoke.cjs` y `node tests/export-style.cjs` desde GenCroWo.
+
