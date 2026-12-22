@@ -91,9 +91,12 @@ function dondeClava(){   // esquina de la grilla donde quedaria tierra nueva, o 
 function azada(){ if(ocupado()) return; yo.surco=dondeClava(); yo.modo="azada"; yo.t=0; }
 function golpear(){ if(ocupado()) return; yo.modo="dano"; yo.t=0; }
 function dibujarSurcos(){   // mismas fichas de esquina que la huerta: los surcos vecinos se unen
+  // una ficha se calcula con TODAS sus esquinas de tierra: las nuevas y las de la huerta (x 7..11, y 5..7)
+  const nuevas=new Set(surcos.map(c=>c.join(",")));
+  const hayTierra=(x,y)=> nuevas.has(x+","+y) || (x>=7 && x<=11 && y>=5 && y<=7);
   const fichas=new Map();
-  for(const [cx,cy] of surcos) for(const [tx,ty,bit] of [[cx-1,cy-1,8],[cx,cy-1,4],[cx-1,cy,2],[cx,cy,1]])
-    fichas.set(tx+","+ty,(fichas.get(tx+","+ty)||0)|bit);
+  for(const [cx,cy] of surcos) for(const [tx,ty] of [[cx-1,cy-1],[cx,cy-1],[cx-1,cy],[cx,cy]])
+    fichas.set(tx+","+ty, (hayTierra(tx,ty)?1:0)|(hayTierra(tx+1,ty)?2:0)|(hayTierra(tx,ty+1)?4:0)|(hayTierra(tx+1,ty+1)?8:0));
   for(const [k,m] of fichas){ const [tx,ty]=k.split(",").map(Number); g.drawImage(IMG.fichas,(m-1)*16,32,16,16,tx*16,ty*16,16,16); }
 }
 function usar(){
