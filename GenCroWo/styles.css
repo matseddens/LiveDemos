@@ -16,6 +16,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Keep the editor's grid style consistent with the export. */
 .grid { gap:0; background:transparent; padding:calc(var(--grid-border-width) / 2); }
 .cell { background:var(--grid-bg); outline:var(--grid-border-width) solid var(--grid-border); outline-offset:calc(var(--grid-border-width) / -2); }
-.cell.block { background:var(--blocked); }
+.cell.block { background:var(--grid-blocked, #263238); }
 .cell input { font-family:var(--grid-font), sans-serif; font-size:var(--grid-font-size); color:var(--grid-text); padding:0; }
 .cell .num { font-family:var(--grid-font), sans-serif; color:var(--grid-text); z-index:1; }

@@ -9,14 +9,14 @@ const vm = require('vm');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const index = read('index.html');
-const scripts = [...index.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m => m[1]);
+const scripts = [...index.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m => m[1].split('?')[0]);
 assert.deepStrictEqual(scripts, ['domain.js', 'generator.js', 'export.js', 'app.js', 'ui-fixes.js', 'bank-ui.js']);
 
 class Element {
   constructor(tag = 'div', id = '') {
     this.tagName = tag.toUpperCase(); this.id = id; this.value = ''; this.textContent = '';
     this._innerHTML = ''; Object.defineProperty(this, 'innerHTML', { get: () => this._innerHTML, set: value => { this._innerHTML = String(value); this.children = []; } });
-    this.className = ''; this.style = { setProperty() {}, gridTemplateColumns: '' };
+    this.className = ''; this.style = { setProperty(key,value) { this[key]=String(value); }, gridTemplateColumns: '' };
     this.children = []; this.parentNode = null; this.attributes = {};
     this.onclick = this.onchange = this.oninput = this.onkeydown = null;
   }
@@ -91,6 +91,18 @@ elements.get('mode').value = 'free';
 elements.get('fileInput').onchange({ target: { files: [{ name: 'banco.csv', text: 'SOL;Astro\nLUNA;Satélite' }] } });
 assert(project.bank.some(r => r.answer === 'SOL') && project.bank.some(r => r.answer === 'LUNA'));
 
+// Color picker input events update the preview before the picker closes.
+const grid=elements.get('grid'), firstCell=grid.children[0];
+for (const [id, key, prop, value] of [
+  ['styleBg','background','--grid-bg','#ffcc00'],
+  ['styleBlocked','blocked','--grid-blocked','#336699'],
+  ['styleBorder','border','--grid-border','#cc0044'],
+]) {
+  const picker=elements.get(id); picker.value=value; picker.oninput();
+  assert.strictEqual(studio.getProject().preferences.style[key],value);
+  assert.strictEqual(grid.style[prop],value);
+  assert.strictEqual(grid.children[0],firstCell,'color edits must not rebuild the grid');
+}
 // Styling controls must update the project and survive JSON reload.
 elements.get('styleBorderWidth').value='6';
 elements.get('styleFont').value='Times New Roman';
@@ -113,6 +125,10 @@ assert.strictEqual(studio.getProject().preferences.style.borderWidth,6);
 assert.strictEqual(elements.get('styleBorderWidth').value,6);
 assert.strictEqual(elements.get('styleFont').value,'Times New Roman');
 assert.strictEqual(elements.get('styleFontSize').value,25);
+assert.strictEqual(elements.get('styleBg').value,'#ffcc00');
+assert.strictEqual(elements.get('styleBlocked').value,'#336699');
+assert.strictEqual(elements.get('styleBorder').value,'#cc0044');
+assert.strictEqual(grid.style['--grid-bg'],'#ffcc00');
 
 // UI generation contract: failed null-cell output preserves the current grid;
 // partial output reports omissions, while a clean result clears diagnostics.
