@@ -1,0 +1,13 @@
+const A=require('node:assert/strict'),Overlay=require('./diary-overlay.cjs');
+const lib={version:1,shelves:[{name:'Estante de Gippeta',books:[{title:'Diario de Gippeta',doc:{version:1,pages:[{paper:'ivory',layers:[]}]}}]}]};
+const e={id:'2026-12-22-1830-art',date:'22 de diciembre de 2026 · 18:30',title:'Prueba nueva',body:'Texto de la prueba.'};
+const source={version:1,entries:[e]};
+const merged=Overlay.mergeDiary(lib,source);
+A.equal(lib.shelves[0].books[0].doc.pages.length,1);
+A.equal(merged.shelves[0].books[0].doc.pages.length,2);
+A.equal(Overlay.mergeDiary(merged,source).shelves[0].books[0].doc.pages.length,2);
+A.equal(Overlay.removeProjectedPages(merged).shelves[0].books[0].doc.pages.length,1);
+A.throws(()=>Overlay.mergeDiary(lib,{...source,entries:[e,e]}));
+const non={...lib,shelves:[{name:'Otro',books:[]}]};
+A.throws(()=>Overlay.mergeDiary(non,source));
+console.log('PASS: proyección en el cuaderno existente; idempotencia; validación y edición aislada.');
