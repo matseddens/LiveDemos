@@ -1,5 +1,13 @@
-# Cozy Journal
+# Cozy Journal — CJ-UI-02
 
-Carpeta reservada para las próximas demos del proyecto Cozy Journal.
+Primera mesa de edición experimental, 2D, sin dependencias ni servidor. Abrir `index.html` en un navegador de escritorio. En móvil se muestra una sola página por vez.
 
-Estado: aún no hay una demo funcional publicada en esta carpeta.
+- Dos páginas independientes, una con ejemplo ficticio y otra vacía.
+- Capas editables de texto, ornamentos, papel y fotos. Arrastrar, rotar, escalar, ocultar, reordenar y deshacer.
+- Importar PNG/JPEG/WebP o pegar una imagen. El original se conserva, sin recodificar alpha.
+- Exporta la página activa a PNG sin mesa, marco ni guías.
+- El fondo de mesa es una ilustración generada para el proyecto, optimizada WebP e incluida en el HTML; no contiene páginas ni controles.
+
+**Validación:** pruebas Node del modelo y de DOM/Canvas simulados pasaron; sintaxis JavaScript y archivo autónomo comprobados. La prueba visual en navegador real y la composición efectiva de alpha siguen pendientes: el navegador de la VM no abrió el servidor local. No declarar listo para producción.
+
+Demo temporal: no persiste al cerrar; sin almacenamiento, cortes avanzados, sincronización, cuentas ni publicación de diarios. Utilizar material de prueba.
