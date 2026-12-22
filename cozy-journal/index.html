@@ -17,10 +17,10 @@
 .flip-forward .flip-sweep{animation:page-sweep .28s ease-out}.flip-back .flip-sweep{animation:page-sweep .28s ease-out reverse}
 @keyframes page-sweep{0%{opacity:0;transform:translateX(55%)}40%{opacity:1}100%{opacity:0;transform:translateX(-55%)}}
 @media(prefers-reduced-motion:reduce){.flip-sweep{animation:none!important}.page-corner::before{transition:none}}
-</style></head><body><header><div class="brand">✦ Cozy Journal</div><small>Biblioteca · v0.10</small><div class="right"><span id="saveState" class="save-badge">Abriendo biblioteca…</span><button id="backLibrary" hidden>▦ Mi biblioteca</button><button id="exportNotebook" hidden>↓ Copia del cuaderno</button><button id="undo" hidden>↶ Deshacer</button><button id="export" hidden>↓ Exportar página</button></div></header>
+</style></head><body><header><div class="brand">✦ Cozy Journal</div><small>Biblioteca · v0.11</small><div class="right"><span id="saveState" class="save-badge">Abriendo biblioteca…</span><button id="backLibrary" hidden>▦ Mi biblioteca</button><button id="exportNotebook" hidden>↓ Copia del cuaderno</button><button id="undo" hidden>↶ Deshacer</button><button id="export" hidden>↓ Exportar página</button></div></header>
 <main id="libraryView" class="lib"><div class="lib-inner"><header class="library-hero"><div style="width:100%"><div class="subtitle">Tu rincón personal · sin conexión al servidor de diarios</div><h1>Mi biblioteca</h1><p>Un refugio para las cosas que te gustan.</p><p id="libraryTotal"></p></div></header>
 <div id="libraryLoading" class="loading">Abriendo tu biblioteca…</div>
-<div class="library-controls" id="libraryControls" hidden><input id="bookSearch" type="search" aria-label="Buscar cuadernos" placeholder="Buscar cuadernos o estantes…"><button id="newShelf" class="primary">＋ Estante</button><button id="newBook" class="primary">＋ Cuaderno</button><button id="importNotebook">↑ Importar cuaderno</button><input id="notebookFile" type="file" accept=".json,application/json" hidden><button id="backup">↓ Copia JSON</button><span id="libSaveState" class="save-badge"></span></div>
+<div class="library-controls" id="libraryControls" hidden><input id="bookSearch" type="search" aria-label="Buscar cuadernos" placeholder="Buscar cuadernos o estantes…"><button id="newShelf" class="primary">＋ Estante</button><button id="newBook" class="primary">＋ Cuaderno</button><button id="importNotebook">↑ Importar cuaderno</button><input id="notebookFile" type="file" accept=".json,application/json" hidden><button id="backup">↓ Copia JSON</button><button id="restoreLibrary">↑ Recuperar biblioteca</button><input id="restoreFile" type="file" accept=".json,application/json,text/plain" hidden><span id="libSaveState" class="save-badge"></span></div>
 <form class="library-form" id="shelfForm" hidden><h2>Nuevo estante</h2><label>Nombre del estante<input id="shelfName" required maxlength="100" placeholder="Ej. Carpintería"></label><button type="submit" class="primary">Crear estante</button><button type="button" id="cancelShelf">Cancelar</button></form>
 <form class="library-form" id="bookForm" hidden><h2>Nuevo cuaderno</h2><label>Estante<select id="bookShelf" required></select></label><label>Título del cuaderno<input id="bookTitle" required maxlength="100" placeholder="Ej. Mi taller"></label><label>Color de tapa<select id="bookColor"><option value="olive">Oliva</option><option value="russet">Terracota</option><option value="navy">Azul noche</option><option value="gold">Ocre</option><option value="plum">Ciruela</option><option value="sage">Salvia</option></select></label><button type="submit" class="primary">Crear cuaderno</button><button type="button" id="cancelBook">Cancelar</button></form>
 <div id="shelfOrganizerHome"><div class="shelf-organize" id="shelfOrganizer" hidden aria-labelledby="organizeHeading">
@@ -161,7 +161,24 @@ function importNotebook(lib,raw){
  if(at>=0)shelf.books.splice(at,1,b);else shelf.books.push(b);
  return {book:b,shelf,changed:true};
 }
-return {exportNotebook,importNotebook,colors,clone,addShelf,renameShelf,moveShelf,removeShelf,addBook,makeLibrary,ensureGippetaShelf,upgradeGippetaSample,booksPage,findBook,validate};
+function mergeBackup(existing,raw){
+ if(!validate(raw)||raw.shelves.length>500||raw.shelves.some(s=>!clean(s.name)||s.books.length>500))throw Error('El archivo no es una copia de biblioteca compatible.');
+ const saved=raw.shelves.map(s=>({name:clean(s.name),books:s.books.map(b=>exportNotebook(s,b).book)}));
+ const lib=clone(existing);let added=0,conflicts=0;
+ const payload=b=>JSON.stringify({title:b.title,color:b.color,doc:b.doc});
+ for(const incoming of saved){
+   const shelf=lib.shelves.find(s=>s.name===incoming.name)||addShelf(lib,incoming.name);
+   for(const b of incoming.books){
+     const matches=(local,title)=>{try{return payload({...exportNotebook(shelf,local).book,title})===payload(b)}catch{return false}};
+     if(shelf.books.some(local=>(local.title===b.title||local.title===b.title.slice(0,81)+' (copia recuperada)')&&matches(local,b.title)))continue;
+     const collision=findBook(lib,b.id)||lib.shelves.some(s=>s.id===b.id);
+     if(collision){b.id=id();b.title=b.title.slice(0,81)+' (copia recuperada)';conflicts++}
+     shelf.books.push(b);added++;
+   }
+ }
+ return {lib,added,conflicts};
+}
+return {mergeBackup,exportNotebook,importNotebook,colors,clone,addShelf,renameShelf,moveShelf,removeShelf,addBook,makeLibrary,ensureGippetaShelf,upgradeGippetaSample,booksPage,findBook,validate};
 })();if(typeof module!=='undefined')module.exports=CJB;
 </script><script>const CJGIF=(()=>{
 const gifSource=s=>typeof s==='string'&&s.startsWith('data:image/gif;base64,');
@@ -376,6 +393,21 @@ async function readNotebook(file){
 $('#exportNotebook').onclick=downloadNotebook;
 $('#importNotebook').onclick=()=>{$('#libraryError').textContent='';$('#notebookFile').click()};
 $('#notebookFile').onchange=e=>{const file=e.target.files?.[0];e.target.value='';void readNotebook(file)};
+async function recoverLibrary(file){
+ if(!file)return;
+ const feedback=$('#libraryError');
+ try{
+   if(file.size>96*1024*1024)throw Error('La copia supera el límite de 96 MiB para recuperar desde el navegador.');
+   if(!storeOK||writeBlocked)throw Error('No se puede guardar en este navegador ahora.');
+   const data=JSON.parse(await file.text());
+   const result=CJB.mergeBackup(library,data);
+   if(result.added===0&&result.lib.shelves.length===library.shelves.length){feedback.textContent='La copia no agrega contenido nuevo.';return}
+   library=result.lib;$('#bookSearch').value='';closeOrganizer();shelfPages.clear();renderLibrary();requestSave();
+   feedback.textContent='Se recuperaron '+result.added+' cuadernos. No se reemplazó ninguno de este navegador.'+(result.conflicts?' Las versiones distintas se agregaron como copias recuperadas.':'');
+ }catch(e){feedback.textContent=e instanceof SyntaxError?'La copia no contiene JSON válido.':e.message}
+}
+$('#restoreLibrary').onclick=()=>{$('#libraryError').textContent='';$('#restoreFile').click()};
+$('#restoreFile').onchange=e=>{const file=e.target.files?.[0];e.target.value='';void recoverLibrary(file)};
 $('#newShelf').onclick=showShelfForm;$('#newBook').onclick=()=>showBookForm();$('#cancelShelf').onclick=hideForms;$('#cancelBook').onclick=hideForms;$('#bookSearch').oninput=()=>{closeOrganizer();shelfPages.clear();renderLibrary()};$('#backLibrary').onclick=returnLibrary;$('#backup').onclick=downloadBackup;
 $('#shelfForm').onsubmit=e=>{e.preventDefault();try{let s=CJB.addShelf(library,$('#shelfName').value);$('#shelfName').value='';hideForms();$('#bookSearch').value='';renderLibrary();requestSave();showBookForm(s.id)}catch(err){$('#libraryError').textContent=err.message}};
 $('#bookForm').onsubmit=e=>{e.preventDefault();try{let sid=$('#bookShelf').value,b=CJB.addBook(library,sid,$('#bookTitle').value,$('#bookColor').value);$('#bookTitle').value='';hideForms();$('#bookSearch').value='';let s=library.shelves.find(s=>s.id===sid);shelfPages.set(sid,Math.floor((s.books.length-1)/6));renderLibrary();requestSave();openBook(b.id)}catch(err){$('#libraryError').textContent=err.message}};
