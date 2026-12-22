@@ -17,10 +17,10 @@
 .flip-forward .flip-sweep{animation:page-sweep .28s ease-out}.flip-back .flip-sweep{animation:page-sweep .28s ease-out reverse}
 @keyframes page-sweep{0%{opacity:0;transform:translateX(55%)}40%{opacity:1}100%{opacity:0;transform:translateX(-55%)}}
 @media(prefers-reduced-motion:reduce){.flip-sweep{animation:none!important}.page-corner::before{transition:none}}
-</style></head><body><header><div class="brand">✦ Cozy Journal</div><small>Biblioteca · v0.9</small><div class="right"><span id="saveState" class="save-badge">Abriendo biblioteca…</span><button id="backLibrary" hidden>▦ Mi biblioteca</button><button id="undo" hidden>↶ Deshacer</button><button id="export" hidden>↓ Exportar página</button></div></header>
+</style></head><body><header><div class="brand">✦ Cozy Journal</div><small>Biblioteca · v0.10</small><div class="right"><span id="saveState" class="save-badge">Abriendo biblioteca…</span><button id="backLibrary" hidden>▦ Mi biblioteca</button><button id="exportNotebook" hidden>↓ Copia del cuaderno</button><button id="undo" hidden>↶ Deshacer</button><button id="export" hidden>↓ Exportar página</button></div></header>
 <main id="libraryView" class="lib"><div class="lib-inner"><header class="library-hero"><div style="width:100%"><div class="subtitle">Tu rincón personal · sin conexión al servidor de diarios</div><h1>Mi biblioteca</h1><p>Un refugio para las cosas que te gustan.</p><p id="libraryTotal"></p></div></header>
 <div id="libraryLoading" class="loading">Abriendo tu biblioteca…</div>
-<div class="library-controls" id="libraryControls" hidden><input id="bookSearch" type="search" aria-label="Buscar cuadernos" placeholder="Buscar cuadernos o estantes…"><button id="newShelf" class="primary">＋ Estante</button><button id="newBook" class="primary">＋ Cuaderno</button><button id="backup">↓ Copia JSON</button><span id="libSaveState" class="save-badge"></span></div>
+<div class="library-controls" id="libraryControls" hidden><input id="bookSearch" type="search" aria-label="Buscar cuadernos" placeholder="Buscar cuadernos o estantes…"><button id="newShelf" class="primary">＋ Estante</button><button id="newBook" class="primary">＋ Cuaderno</button><button id="importNotebook">↑ Importar cuaderno</button><input id="notebookFile" type="file" accept=".json,application/json" hidden><button id="backup">↓ Copia JSON</button><span id="libSaveState" class="save-badge"></span></div>
 <form class="library-form" id="shelfForm" hidden><h2>Nuevo estante</h2><label>Nombre del estante<input id="shelfName" required maxlength="100" placeholder="Ej. Carpintería"></label><button type="submit" class="primary">Crear estante</button><button type="button" id="cancelShelf">Cancelar</button></form>
 <form class="library-form" id="bookForm" hidden><h2>Nuevo cuaderno</h2><label>Estante<select id="bookShelf" required></select></label><label>Título del cuaderno<input id="bookTitle" required maxlength="100" placeholder="Ej. Mi taller"></label><label>Color de tapa<select id="bookColor"><option value="olive">Oliva</option><option value="russet">Terracota</option><option value="navy">Azul noche</option><option value="gold">Ocre</option><option value="plum">Ciruela</option><option value="sage">Salvia</option></select></label><button type="submit" class="primary">Crear cuaderno</button><button type="button" id="cancelBook">Cancelar</button></form>
 <div id="shelfOrganizerHome"><div class="shelf-organize" id="shelfOrganizer" hidden aria-labelledby="organizeHeading">
@@ -112,7 +112,56 @@ function upgradeGippetaSample(lib){
 function booksPage(s,index,q){const term=clean(q).toLowerCase();const list=s.books.filter(b=>!term||b.title.toLowerCase().includes(term)||s.name.toLowerCase().includes(term));const count=Math.max(1,Math.ceil(list.length/6));index=Math.max(0,Math.min(count-1,index|0));return {books:list.slice(index*6,index*6+6),index,count,total:list.length}}
 function findBook(lib,bid){for(let shelf of lib.shelves){let book=shelf.books.find(b=>b.id===bid);if(book)return {shelf,book}}return null}
 function validate(a){if(!a||a.version!==1||!Array.isArray(a.shelves))return false;const ids=new Set();const unique=x=>typeof x==='string'&&x&&!ids.has(x)&&(ids.add(x),true);return a.shelves.every(s=>s&&unique(s.id)&&typeof s.name==='string'&&Array.isArray(s.books)&&s.books.every(b=>b&&unique(b.id)&&typeof b.title==='string'&&colors.includes(b.color)&&b.doc?.version===1&&Array.isArray(b.doc.pages)&&b.doc.pages.length>0&&b.doc.pages.every(p=>p&&typeof p.paper==='string'&&Array.isArray(p.layers)&&p.layers.every(l=>l&&typeof l.id==='string'))))}
-return {colors,clone,addShelf,renameShelf,moveShelf,removeShelf,addBook,makeLibrary,ensureGippetaShelf,upgradeGippetaSample,booksPage,findBook,validate};
+const notebookFormat='cozy-journal/notebook';
+const papers=new Set(['ivory','dots','grid','lines','kraft']);
+const kinds=new Set(['image','text','note','leaf','emoji','sticker','tape']);
+function notebookLayer(l){
+ const str=(v,n)=>typeof v==='string'&&v.length<=n;
+ const num=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
+ const color=v=>typeof v==='string'&&/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(v);
+ if(!l||!kinds.has(l.type)||!str(l.id,128)||!l.id||!num(l.x,-2000,2000)||!num(l.y,-2000,2000)||!num(l.w,1,4096)||!num(l.h,1,4096)||!num(l.scale,.1,5)||!num(l.angle,-360,360)||!num(l.opacity,0,1)||typeof l.visible!=='boolean')throw Error('Capa incompatible.');
+ const out={id:l.id,type:l.type,x:l.x,y:l.y,w:l.w,h:l.h,scale:l.scale,angle:l.angle,opacity:l.opacity,visible:l.visible};
+ for(const [key,max] of [['name',200],['text',16000],['glyph',32]])if(str(l[key],max))out[key]=l[key];
+ for(const k of ['color','tint'])if(color(l[k]))out[k]=l[k];
+ if(num(l.size,6,200))out.size=l.size;
+ if(typeof l.italic==='boolean')out.italic=l.italic;
+ if(l.type==='image'){
+   const src=l.src;
+   if(typeof src!=='string'||src.length>17e6||!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(src))throw Error('El cuaderno contiene una imagen no compatible o externa.');
+   out.src=src;
+ }
+ return out;
+}
+function validateNotebook(x){
+ if(!x||x.format!==notebookFormat||x.version!==1||typeof x.shelf!=='string'||!clean(x.shelf)||!x.book||typeof x.book.title!=='string'||!clean(x.book.title)||typeof x.book.id!=='string'||!/^[a-z0-9-]{1,128}$/i.test(x.book.id)||!colors.includes(x.book.color)||x.book.doc?.version!==1||!Array.isArray(x.book.doc.pages)||!x.book.doc.pages.length||x.book.doc.pages.length>500)throw Error('Elegí un archivo de un solo cuaderno de Cozy Journal.');
+ const pages=x.book.doc.pages.map(p=>{
+   if(!p||!papers.has(p.paper)||!Array.isArray(p.layers)||p.layers.length>200)throw Error('Página incompatible.');
+   let ids=new Set();
+   let layers=p.layers.map(l=>{let y=notebookLayer(l);if(ids.has(y.id))throw Error('Hay capas duplicadas.');ids.add(y.id);return y;});
+   return {paper:p.paper,layers};
+ });
+ return {format:notebookFormat,version:1,shelf:clean(x.shelf),book:{id:x.book.id,title:clean(x.book.title),color:x.book.color,doc:{version:1,pages}}};
+}
+function exportNotebook(shelf,book){return validateNotebook({format:notebookFormat,version:1,shelf:shelf.name,book})}
+function importNotebook(lib,raw){
+ const x=validateNotebook(raw),b=x.book;
+ const same=findBook(lib,b.id);
+ if(same){
+   const prev=same.book;
+   if(prev.title!==b.title||prev.color!==b.color||prev.doc.pages.some((p,i)=>JSON.stringify(p)!==JSON.stringify(b.doc.pages[i])))throw Error('El archivo no es una ampliación de la copia que ya tenés. No cambié nada.');
+   if(prev.doc.pages.length===b.doc.pages.length)return {book:prev,shelf:same.shelf,changed:false};
+   prev.doc=b.doc;
+   return {book:prev,shelf:same.shelf,changed:true};
+ }
+ const shelf=lib.shelves.find(s=>s.name===x.shelf)||addShelf(lib,x.shelf);
+ // Only the exact built-in demo, untouched, may be replaced.
+ const demo={version:1,shelves:[]};ensureGippetaShelf(demo);
+ const sample=demo.shelves[0].books[0];
+ const at=shelf.books.findIndex(y=>y.title===sample.title&&y.title===b.title&&y.color===sample.color&&JSON.stringify(y.doc)===JSON.stringify(sample.doc));
+ if(at>=0)shelf.books.splice(at,1,b);else shelf.books.push(b);
+ return {book:b,shelf,changed:true};
+}
+return {exportNotebook,importNotebook,colors,clone,addShelf,renameShelf,moveShelf,removeShelf,addBook,makeLibrary,ensureGippetaShelf,upgradeGippetaSample,booksPage,findBook,validate};
 })();if(typeof module!=='undefined')module.exports=CJB;
 </script><script>const CJGIF=(()=>{
 const gifSource=s=>typeof s==='string'&&s.startsWith('data:image/gif;base64,');
@@ -304,9 +353,29 @@ $('#deleteShelfForm').onsubmit=e=>{e.preventDefault();if($('#deleteShelfForm').h
 function showBookForm(sid){closeOrganizer();if(!library?.shelves.length)return;$('#bookForm').hidden=false;$('#shelfForm').hidden=true;if(sid)$('#bookShelf').value=sid;$('#bookTitle').focus()}
 function showShelfForm(){closeOrganizer();$('#shelfForm').hidden=false;$('#bookForm').hidden=true;$('#shelfName').focus()}
 function hideForms(){closeOrganizer();$('#libraryError').textContent='';$('#shelfForm').hidden=true;$('#bookForm').hidden=true}
-function openBook(id){closeOrganizer();syncCurrent();let found=CJB.findBook(library,id);if(!found)return;activeBook=id;doc=CJB.clone(found.book.doc);history=[];active=0;selected=null;drag=null;guide=false;textSession=null;seq=Math.max(seq,...doc.pages.flatMap(p=>p.layers.map(l=>Number(l.id.match(/^layer-(\d+)$/)?.[1])||0)),0);$('#bookTitleText').textContent=found.book.title;$('#libraryView').hidden=true;$('#editorView').hidden=false;$('#backLibrary').hidden=false;$('#undo').hidden=false;$('#export').hidden=false;msg('Editá el cuaderno; se guarda en este navegador.');refresh();window.scrollTo(0,0)}
-function returnLibrary(){syncCurrent();if(activeBook)requestSave();activeBook=null;clearMotion(0);clearMotion(1);history=[];selected=null;$('#libraryView').hidden=false;$('#editorView').hidden=true;$('#backLibrary').hidden=true;$('#undo').hidden=true;$('#export').hidden=true;hideForms();renderLibrary();window.scrollTo(0,0)}
+function openBook(id){closeOrganizer();syncCurrent();let found=CJB.findBook(library,id);if(!found)return;activeBook=id;doc=CJB.clone(found.book.doc);history=[];active=0;selected=null;drag=null;guide=false;textSession=null;seq=Math.max(seq,...doc.pages.flatMap(p=>p.layers.map(l=>Number(l.id.match(/^layer-(\d+)$/)?.[1])||0)),0);$('#bookTitleText').textContent=found.book.title;$('#libraryView').hidden=true;$('#editorView').hidden=false;$('#backLibrary').hidden=false;$('#exportNotebook').hidden=false;$('#undo').hidden=false;$('#export').hidden=false;msg('Editá el cuaderno; se guarda en este navegador.');refresh();window.scrollTo(0,0)}
+function returnLibrary(){syncCurrent();if(activeBook)requestSave();activeBook=null;clearMotion(0);clearMotion(1);history=[];selected=null;$('#libraryView').hidden=false;$('#editorView').hidden=true;$('#backLibrary').hidden=true;$('#exportNotebook').hidden=true;$('#undo').hidden=true;$('#export').hidden=true;hideForms();renderLibrary();window.scrollTo(0,0)}
 function downloadBackup(){syncCurrent();let a=document.createElement('a'),b=new Blob([JSON.stringify(library,null,2)],{type:'application/json'});a.href=URL.createObjectURL(b);a.download='cozy-journal-biblioteca.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function downloadNotebook(){
+ syncCurrent();const found=CJB.findBook(library,activeBook);if(!found)return;
+ try{const data=CJB.exportNotebook(found.shelf,found.book);const a=document.createElement('a'), url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.href=url;a.download='cozy-cuaderno.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ catch(e){msg(e.message)}
+}
+async function readNotebook(file){
+ if(!file)return;
+ try{
+   if(file.size>32*1024*1024)throw Error('Maximo 32 MiB por archivo de cuaderno.');
+   if(!storeOK||writeBlocked)throw Error('No se puede guardar en este navegador ahora.');
+   const data=JSON.parse(await file.text());
+   const result=CJB.importNotebook(library,data);
+   if(result.changed)requestSave();
+   renderLibrary();openBook(result.book.id);
+   msg(result.changed?'Cuaderno importado en este navegador.':'Ya tenías esta copia.');
+ }catch(e){$('#libraryError').textContent=e instanceof SyntaxError?'El archivo no es JSON válido.':e.message;}
+}
+$('#exportNotebook').onclick=downloadNotebook;
+$('#importNotebook').onclick=()=>{$('#libraryError').textContent='';$('#notebookFile').click()};
+$('#notebookFile').onchange=e=>{const file=e.target.files?.[0];e.target.value='';void readNotebook(file)};
 $('#newShelf').onclick=showShelfForm;$('#newBook').onclick=()=>showBookForm();$('#cancelShelf').onclick=hideForms;$('#cancelBook').onclick=hideForms;$('#bookSearch').oninput=()=>{closeOrganizer();shelfPages.clear();renderLibrary()};$('#backLibrary').onclick=returnLibrary;$('#backup').onclick=downloadBackup;
 $('#shelfForm').onsubmit=e=>{e.preventDefault();try{let s=CJB.addShelf(library,$('#shelfName').value);$('#shelfName').value='';hideForms();$('#bookSearch').value='';renderLibrary();requestSave();showBookForm(s.id)}catch(err){$('#libraryError').textContent=err.message}};
 $('#bookForm').onsubmit=e=>{e.preventDefault();try{let sid=$('#bookShelf').value,b=CJB.addBook(library,sid,$('#bookTitle').value,$('#bookColor').value);$('#bookTitle').value='';hideForms();$('#bookSearch').value='';let s=library.shelves.find(s=>s.id===sid);shelfPages.set(sid,Math.floor((s.books.length-1)/6));renderLibrary();requestSave();openBook(b.id)}catch(err){$('#libraryError').textContent=err.message}};
